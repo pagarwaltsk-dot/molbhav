@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mol-Bhav</title>
-<meta name="claude:search" content="Mol-Bhav is a shop-counter bargaining game set in an Indian utensil, plastic and grocery shop. Customers with hidden personalities and a price in mind walk in and ask for a product; the player picks it from the shelf, talks to them, chooses a price on a slider and closes the sale. Daily challenge of ten customers with streaks, star ratings, shop ranks, a sample leaderboard and Hindi voices.">
+<meta name="claude:search" content="Mol-Bhav is a bargaining game set at an Indian bazaar shop counter. Players read customers with hidden reasons and a price in mind, show the right item from the shelf, set a price on a slider and close the sale. It has a ranked daily challenge, a shop-building career from a vegetable stall to an electronics showroom, friend challenge codes and a colourful illustrated shop look, like a shopkeeper simulation or haggling game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -128,7 +128,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .mod b{font-family:'Baloo 2',sans-serif;font-size:18px}.mod span{font-size:12px}
 .curp{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:#1d2b53}.curp select{flex:1;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit;background:#fff;color:#1d2b53}
 .card2{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.card2 h3{font-size:20px;color:#1d2b53}
+.card2 h3{font-size:20px;color:var(--ink)}
 .galla{display:flex;justify-content:space-between;align-items:center;background:#1d2b53;color:#fff;border-radius:16px;padding:14px 16px}
 .galla b{font-family:'Baloo 2',sans-serif;font-size:30px;color:#ffd54a;line-height:1}.galla span{font-size:12px;color:#c7d0e6}
 .buy{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px;text-align:left;color:#1d2b53;width:100%;min-height:56px;font:inherit}
@@ -148,6 +148,53 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .adart{font-size:64px;line-height:1}.adin h2{font-size:26px}.adin p{font-size:15px;color:#555}
 .adtime{font-weight:800;font-size:18px;padding:12px;border-radius:12px;background:#f4f0e6}
 @media (prefers-reduced-motion:reduce){.scene.leaving .cust{transition:none}}
+.lp-hero{position:relative;color:#1d2b53;padding:20px 18px 0;display:grid;gap:14px}
+.lp-hero h1{font-size:clamp(46px,11vw,72px);color:#1d2b53;line-height:.95}
+.lp-hero .tl{font-family:'Baloo 2',sans-serif;font-size:21px;font-weight:700;line-height:1.15;margin:6px 0 0}
+.lp-hero .sub{color:#4a4335;margin:6px 0 0;max-width:36ch}
+.lp-scene{height:220px;border-radius:18px 18px 0 0}
+.lp-scene .cust{top:30px}
+.bub{position:absolute;left:calc(50% + 16px);top:18px;background:#fff;color:#1d2b53;border-radius:14px 14px 14px 4px;padding:7px 11px;font-weight:700;font-size:14px;box-shadow:0 3px 10px rgba(29,43,83,.18);max-width:170px;line-height:1.25;z-index:2}
+.lp-body{padding:18px;display:flex;flex-direction:column;gap:16px}
+.lp-body h2{font-size:30px;color:var(--ink)}
+.modes{display:grid;gap:14px}
+.mode{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.mode h3{font-size:28px}
+.mode p{margin:0;font-size:15px}
+.mode .mtag{align-self:flex-start;font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px}
+.mode.daily{background:#fff3dc;border:2px solid #f2c86b;color:#1d2b53}
+.mode.daily .mtag{background:#1d2b53;color:#ffd54a}
+.mode.daily p{color:#4a4335}
+.mode.daily label{font-size:13px;font-weight:600;color:#5a4a20}
+.mode.daily input{width:100%;font-size:16px;padding:11px 13px;border-radius:12px;border:2px solid #ecd9ad;background:#fff;color:#1d2b53}
+.mode.mine{background:#1d2b53;color:#fff}
+.mode.mine .mtag{background:#ffd54a;color:#1d2b53}
+.mode.mine p{color:#c7d0e6}
+.mode .gbig{font-family:'Baloo 2',sans-serif;font-size:34px;font-weight:800;color:#ffd54a;line-height:1}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.rung{border-radius:8px;padding:6px 2px;font-size:10px;line-height:1.15;text-align:center;background:rgba(255,255,255,.1);color:#9fb0d6}
+.rung.own{background:#ffd54a;color:#1d2b53;font-weight:700}
+.mode .week .wd{background:#fff;border-color:#ecd9ad;color:#1d2b53}.mode .week .wd span{color:#7a6a40}.mode .week .wd.on{background:#ffd54a;border-color:#e0a91c}
+.extras{display:grid;gap:14px;align-items:start}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:92px}
+.tile b{font-family:'Baloo 2',sans-serif;font-size:20px}.tile span{font-size:13px;color:var(--mut)}
+.steps{display:grid;gap:10px}
+.stp{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px 14px}
+.stp svg{flex:none;width:64px;height:58px}.stp b{display:block;font-size:16px;color:var(--ink)}.stp span{font-size:14px;color:var(--mut)}
+.settings{display:grid;gap:10px}
+@media (min-width:760px){
+  #app.wide{max-width:1040px}
+  .lp-hero{grid-template-columns:1fr 1.15fr;align-items:end;padding:36px 32px 0;gap:28px}
+  .lp-hero .txt{padding-bottom:34px}
+  .lp-scene{height:260px}
+  .lp-body{padding:28px 32px 36px;gap:22px}
+  .modes{grid-template-columns:1fr 1fr}
+  .extras{grid-template-columns:1.4fr 1fr}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stp{flex-direction:column;text-align:center}
+  .settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .goals{display:flex;gap:6px;padding:6px 10px 8px;background:var(--navy);overflow-x:auto;flex:none}
 .goal{flex:none;font-size:12px;font-weight:600;color:#c7d0e6;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .goal.ok{background:#2f8f6e;color:#fff}.goal.no{background:rgba(179,38,30,.55);color:#fff;text-decoration:line-through}
@@ -1153,27 +1200,41 @@ const starStr = (n) => '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
 function viewStart() {
   const played = store.get('molbhav-daily-' + S.date);
   const ev = eventFor(S.date), shop = shopForDate(S.date);
-  const demo = shop.items.slice(0, 3);
   const week = [1, 2, 3, 4, 5, 6, 0].map((d) => { const sh = SHOPLIST.find((x) => x.day === d); return '<div class="wd' + (sh.id === shop.id ? ' on' : '') + '"><b>' + DAYN[d] + '</b><span>' + esc(sh.short) + '</span></div>'; }).join('');
   const live = K.streakLast === S.date || K.streakLast === yday() ? K.streak : 0;
   const dn = Object.keys(K.diary).filter((k) => K.diary[k].read).length, dt = Object.keys(P).length;
-  return '<div class="top"><h1>Mol-Bhav</h1>' + voiceBtn() + '</div>' +
-    '<div class="hero" style="background:' + shop.wall + '"><div class="event">Today: ' + esc(shop.head) + ' · ' + esc(ev.text) + '</div><h2>Read the customer.<br>Close the sale.</h2><p>Build your shop from a sabzi thela to an electronics showroom, one customer at a time.</p>' +
-    '<div style="display:flex;justify-content:center;gap:4px;align-items:flex-end">' + demo.map((id, i) => itemSVG(id, i % 2, 96, 86)).join('') + '</div><div class="shelf"></div></div>' +
-    '<div class="start"><div class="week" aria-label="This week\'s shops">' + week + '</div>' +
-    (live ? '<div><span class="flame">🔥 ' + live + '-day streak</span>' + (played ? '' : ' <span class="note">Play today to keep it going.</span>') + '</div>' : '') +
-    (played ? '<div class="done-note">You scored ' + esc(played) + ' in today\'s challenge. Tomorrow: ' + esc(shopForDate(tomorrow()).head) + '.</div>' : '') +
-    '<button class="btn b-saf" data-a="daily">' + (played ? 'Replay today\'s challenge' : 'Open today\'s ' + esc(shop.head.toLowerCase())) + '<small>' + (played ? 'replay won\'t change your saved score' : '10 customers · same for everyone today · ranked') + '</small></button>' +
-    '<button class="btn b-navy" data-a="hub">My shop · galla ' + gallaMoney(K.cash) + '<small>' + esc(TITLES[Math.min(TITLES.length - 1, K.shops.length - 1)]) + ' · day ' + (K.days + 1) + ' · upgrades and new shops</small></button>' +
-    '<div class="g2"><button class="btn b-line" data-a="diary">Customer diary<small>' + dn + ' of ' + dt + ' found</small></button><button class="btn b-line" data-a="board">Leaderboard<small>today\'s top players</small></button></div>' +
-    '<div class="card2"><h3>Play with a friend</h3><span class="note">Got a challenge code from a friend? Play the exact same 10 customers and beat their score.</span>' +
-    '<div class="row2"><input id="code" maxlength="24" placeholder="e.g. UT-20261220-612" aria-label="Challenge code" value="' + esc(S.codeIn || '') + '"><button class="btn b-saf" style="width:auto;padding:0 18px" data-a="playcode">Play</button></div>' +
-    (S.codeErr ? '<span class="note" style="color:#b3261e">' + esc(S.codeErr) + '</span>' : '') +
-    '<div class="lbl">Or start a new challenge</div><div class="pick">' + SHOPLIST.map((sh) => '<button class="act" data-a="chal" data-v="' + sh.id + '">' + esc(sh.title) + '</button>').join('') + '</div></div>' +
-    '<div><label for="nm">Your name</label><input id="nm" maxlength="20" autocomplete="nickname" value="' + esc(S.name) + '" placeholder="e.g. Pratik"></div>' +
-    '<div class="curp"><label for="rg">Your state</label><select id="rg"><option value="">Choose for state leaderboards</option>' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div>' +
-    '<div class="curp"><label for="cur">Prices in</label><select id="cur">' + Object.keys(CURS).map((k) => '<option value="' + k + '"' + (k === CUR.code ? ' selected' : '') + '>' + esc(CURS[k][0].trim() + ' ' + CURS[k][4]) + '</option>').join('') + '</select></div>' +
-    '<div class="how"><b>How to play</b><ol><li>Listen to what the customer asks for, then take the right item from your shelf.</li><li>Talk to them: ask questions, explain, offer delivery. Watch their face.</li><li>Slide to your price. Above their price in mind, they walk out.</li><li>Your stock is limited. Stock grabbers want your goods at cost price to resell. Turn them away.</li><li>Fair deals raise your reputation. Customers you treat well come back and send friends. Customers you cheat come back angry.</li><li>Profit goes into your galla. Use it to open bigger shops and buy upgrades.</li></ol></div></div>';
+  const title = TITLES[Math.min(TITLES.length - 1, K.shops.length - 1)];
+  const guest = { g: 'f', mood: 'happy', look: { skin: '#c68642', shirt: '#e84393', glasses: false, cap: false, bun: true } };
+  const it = shop.items[1];
+  const ask = S.lang === 'en' ? 'Bhaiya, how much for this one?' : 'Bhaiya, ye kitne ka hai?';
+  return '<div class="top"><h1 style="font-size:20px">Mol-Bhav</h1>' + voiceBtn() + '</div>' +
+    '<section class="lp-hero" style="background:' + shop.wall + '"><div class="txt"><h1>Mol-Bhav</h1><p class="tl">The bargaining game of the Indian bazaar.</p><p class="sub">Customers walk in with a price in their mind and a secret reason for buying. Read them, show the right item, and close the sale.</p></div>' +
+    '<div class="scene lp-scene">' + shelvesSVG(shop) + '<div class="cust">' + avatar(guest) + '</div><div class="bub">' + esc(ask) + '</div><div class="ctr"></div><div class="prod">' + itemSVG(it, 1, 120, 108) + '</div></div></section>' +
+    '<div class="lp-body"><h2>Choose how to play</h2><div class="modes">' +
+    '<div class="mode daily"><span class="mtag">Daily challenge · ranked</span><h3>Today: ' + esc(shop.head) + '</h3><p>The same 10 customers for every player. One try a day counts for the leaderboard. ' + esc(ev.text) + '</p>' +
+      '<div class="week" aria-label="This week\'s shops">' + week + '</div>' +
+      (live ? '<div><span class="flame">🔥 ' + live + '-day streak</span>' + (played ? '' : ' <span style="font-size:13px;color:#5a4a20">Play today to keep it going.</span>') + '</div>' : '') +
+      (played ? '<div class="done-note">You scored ' + esc(played) + ' today. Tomorrow: ' + esc(shopForDate(tomorrow()).head) + '.</div>' : '<div><label for="nm">Your name on the leaderboard</label><input id="nm" maxlength="20" autocomplete="nickname" value="' + esc(S.name) + '" placeholder="e.g. Pratik"></div>') +
+      '<button class="btn b-navy" data-a="daily">' + (played ? 'Replay today\'s challenge' : 'Play today\'s challenge') + '<small>' + (played ? 'practice only, your score is saved' : '10 customers · about 5 minutes') + '</small></button></div>' +
+    '<div class="mode mine"><span class="mtag">My shop · play anytime</span><h3>From sabzi thela to showroom</h3><p>Your own business. Every day\'s profit goes into your galla. Spend it on bigger shops and upgrades.</p>' +
+      '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span style="font-size:13px;color:#c7d0e6">Galla (cash box)</span><div class="gbig">' + gallaMoney(K.cash) + '</div></div><div style="text-align:right;font-size:13px;color:#c7d0e6">' + esc(title) + '<br>' + K.days + ' days in business</div></div>' +
+      '<div class="ladder" aria-label="Shops you own">' + SHOPORDER.map((id) => '<div class="rung' + (K.shops.includes(id) ? ' own' : '') + '">' + esc(shopById(id).short) + '</div>').join('') + '</div>' +
+      '<button class="btn b-saf" data-a="hub">' + (K.days ? 'Open my shop' : 'Start my sabzi thela') + '<small>' + (K.days ? 'day ' + (K.days + 1) + ' · upgrades and new shops' : 'you start with ' + gallaMoney(300) + ' in your galla') + '</small></button></div>' +
+    '</div>' +
+    '<div class="extras"><div class="card2"><h3>Play with a friend</h3><span class="note">Got a challenge code? Play the exact same 10 customers and beat their score.</span>' +
+      '<div class="row2"><input id="code" maxlength="24" placeholder="e.g. UT-20261220-612" aria-label="Challenge code" value="' + esc(S.codeIn || '') + '"><button class="btn b-saf" style="width:auto;padding:0 18px" data-a="playcode">Play</button></div>' +
+      (S.codeErr ? '<span class="note" style="color:#b3261e">' + esc(S.codeErr) + '</span>' : '') +
+      '<div class="lbl">Or start a new challenge to send</div><div class="pick">' + SHOPLIST.map((sh) => '<button class="act" data-a="chal" data-v="' + sh.id + '">' + esc(sh.title) + '</button>').join('') + '</div></div>' +
+      '<div class="tiles"><button class="tile" data-a="board"><b>Leaderboard</b><span>Today\'s top players, all India and your state</span></button><button class="tile" data-a="diary"><b>Customer diary</b><span>' + dn + ' of ' + dt + ' customer types found</span></button></div></div>' +
+    '<h2>How a sale works</h2><div class="steps">' +
+      '<div class="stp">' + itemSVG(shop.items[0], 0, 64, 58) + '<div><b>1. Listen and show</b><span>Hear what they want and put the right item on the counter.</span></div></div>' +
+      '<div class="stp">' + itemSVG(shop.items[2] || shop.items[0], 1, 64, 58) + '<div><b>2. Read them</b><span>Ask questions and watch their face. Some are bargainers, some are stock grabbers.</span></div></div>' +
+      '<div class="stp">' + itemSVG(shop.items[3] || shop.items[1], 0, 64, 58) + '<div><b>3. Set your price</b><span>Slide to a price. Too high and they walk out. Too low and you earn nothing.</span></div></div></div>' +
+    '<div class="card2"><h3>Settings</h3><div class="settings">' +
+      '<div class="curp"><label for="rg">Your state</label><select id="rg"><option value="">Choose for state leaderboards</option>' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div>' +
+      '<div class="curp"><label for="cur">Prices in</label><select id="cur">' + Object.keys(CURS).map((k) => '<option value="' + k + '"' + (k === CUR.code ? ' selected' : '') + '>' + esc(CURS[k][0].trim() + ' ' + CURS[k][4]) + '</option>').join('') + '</select></div>' +
+      (played ? '<div class="curp"><label for="nm">Your name</label><input id="nm" maxlength="20" autocomplete="nickname" value="' + esc(S.name) + '" placeholder="e.g. Pratik" style="flex:1;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;font:inherit"></div>' : '') +
+    '</div></div></div>';
 }
 function viewHub() {
   const nextShop = SHOPORDER.find((id) => !K.shops.includes(id));
@@ -1356,7 +1417,7 @@ function viewEnd() {
     '<button class="btn b-line" data-a="home">Back to start</button></div>';
 }
 
-function render() { $app.innerHTML = ({ start: viewStart, play: viewPlay, end: viewEnd, hub: viewHub, diary: viewDiary, board: viewBoard })[S.screen](); }
+function render() { if ($app.classList) $app.classList.toggle('wide', S.screen === 'start'); $app.innerHTML = ({ start: viewStart, play: viewPlay, end: viewEnd, hub: viewHub, diary: viewDiary, board: viewBoard })[S.screen](); }
 
 /* ---------- events ---------- */
 $app.addEventListener('input', (e) => {
