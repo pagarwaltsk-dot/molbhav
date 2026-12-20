@@ -1017,7 +1017,7 @@ function finish() {
     postScore(total());
   }
   if (first || S.mode === 'career') { S.paid = Math.max(0, Math.round(prof)); K.cash += S.paid; K.earned += S.paid; }
-  if (S.mode === 'career') K.days++;
+  if (S.mode === 'career') { K.days++; K.best = K.best || {}; const pb = K.best[S.shop] || 0; S.prevBest = pb; S.newBest = total() > pb; if (S.newBest) K.best[S.shop] = total(); }
   saveK();
   if (S.mode === 'daily') loadBoard();
   hush(); render();
@@ -1308,7 +1308,7 @@ function viewStart() {
       (played ? '<div class="done-note">You scored ' + esc(played) + ' today. Tomorrow: ' + esc(shopForDate(tomorrow()).head) + '.</div>' : '<div><label for="nm">Your name on the leaderboard</label><input id="nm" maxlength="20" autocomplete="nickname" value="' + esc(S.name) + '" placeholder="e.g. Pratik"></div>') +
       '<button class="btn b-navy" data-a="daily">' + (played ? 'Replay today\'s challenge' : 'Play today\'s challenge') + '<small>' + (played ? 'practice only, your score is saved' : '10 customers · about 5 minutes') + '</small></button></div>' +
     '<div class="mode mine"><span class="mtag">My shop · play anytime</span><h3>From sabzi thela to showroom</h3><p>Your own business. Every day\'s profit goes into your galla. Spend it on bigger shops and upgrades.</p>' +
-      '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span style="font-size:13px;color:#c7d0e6">Galla (cash box)</span><div class="gbig">' + gallaMoney(K.cash) + '</div></div><div style="text-align:right;font-size:13px;color:#c7d0e6">' + esc(title) + '<br>' + K.days + ' days in business</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span style="font-size:13px;color:#c7d0e6">Galla (cash box)</span><div class="gbig">' + gallaMoney(K.cash) + '</div></div><div style="text-align:right;font-size:13px;color:#c7d0e6">' + esc(title) + '<br>' + K.days + ' days in business' + (Object.keys(K.best || {}).length ? '<br>Best day: ' + Math.max.apply(null, Object.values(K.best)) + ' pts' : '') + '</div></div>' +
       '<div class="ladder" aria-label="Shops you own">' + SHOPORDER.map((id) => '<div class="rung' + (K.shops.includes(id) ? ' own' : '') + '">' + esc(shopById(id).short) + '</div>').join('') + '</div>' +
       '<button class="btn b-saf" data-a="hub">' + (K.days ? 'Open my shop' : 'Start my sabzi thela') + '<small>' + (K.days ? 'day ' + (K.days + 1) + ' · upgrades and new shops' : 'you start with ' + gallaMoney(300) + ' in your galla') + '</small></button></div>' +
     '</div>' +
@@ -1331,8 +1331,8 @@ function viewHub() {
   const nextShop = SHOPORDER.find((id) => !K.shops.includes(id));
   return '<div class="top"><h1>My shop</h1>' + voiceBtn() + '</div><div class="end">' +
     '<div class="galla"><div><span>Galla (cash box)</span><br><b>' + gallaMoney(K.cash) + '</b></div><div style="text-align:right"><span>' + esc(TITLES[Math.min(TITLES.length - 1, K.shops.length - 1)]) + '</span><br><span>' + K.days + ' days in business</span></div></div>' +
-    '<h3 style="font-size:22px">Open for the day</h3><div class="pick">' + SHOPORDER.filter((id) => K.shops.includes(id)).map((id) => '<button class="act" data-a="career" data-v="' + id + '">' + esc(shopById(id).title) + '</button>').join('') + '</div>' +
-    '<span class="note">10 customers. Your upgrades work here, and regulars you treated well (or badly) come back.</span>' +
+    '<h3 style="font-size:22px">Open for the day</h3><div class="pick">' + SHOPORDER.filter((id) => K.shops.includes(id)).map((id) => '<button class="act" data-a="career" data-v="' + id + '">' + esc(shopById(id).title) + ((K.best || {})[id] ? '<br><small style="font-size:11px;font-weight:600">Best ' + K.best[id] + '</small>' : '') + '</button>').join('') + '</div>' +
+    '<span class="note">10 new customers every time you open. Your best day in each shop is saved, so play again to beat it. Upgrades work here, and regulars you treated well (or badly) come back.</span>' +
     (nextShop ? '<h3 style="font-size:22px">Buy a new shop</h3>' + SHOPORDER.filter((id) => !K.shops.includes(id)).map((id) => { const c = SHOPCOST[id], ok = K.cash >= c; return '<button class="buy" data-a="buyshop" data-v="' + id + '"' + (ok ? '' : ' disabled') + '><span class="bi">🏪</span><span class="bt"><b>' + esc(shopById(id).head) + '</b><small>' + esc(shopById(id).items.slice(0, 4).map((x) => ALL[x].name).join(', ')) + '…</small></span><span class="bp">' + gallaMoney(c) + '</span></button>'; }).join('') : '<div class="coach"><b>You own every shop in the bazaar. Seth ji!</b></div>') +
     '<h3 style="font-size:22px">Upgrades</h3>' + UPG.map((u) => { const own = K.up[u.id], ok = K.cash >= u.cost; return '<button class="buy' + (own ? ' own' : '') + '" data-a="buyup" data-v="' + u.id + '"' + (own || !ok ? ' disabled' : '') + '><span class="bi">' + u.icon + '</span><span class="bt"><b>' + esc(u.name) + '</b><small>' + esc(u.text) + '</small></span><span class="bp">' + (own ? '✓ Owned' : gallaMoney(u.cost)) + '</span></button>'; }).join('') +
     (K.regulars.length ? '<div class="coach"><b>People who remember you:</b> ' + K.regulars.map((r) => esc(r.name) + (r.good ? ' 🙂' : ' 😠')).join(', ') + '</div>' : '') +
@@ -1437,7 +1437,7 @@ function viewPlay() {
       (c.pid === 'fam' ? '<span class="note">Family paid ' + cur(c.ref) + '.</span>' : '') +
       (c.pid === 'chor' ? '<span class="note">They wanted ' + c.qty + ' at about your cost, to resell. Every piece they took is one a real customer can\'t buy.</span>' : '') +
       (c.pref != null ? '<span class="note">Wanted the ' + c.item.models[c.pref].tier + ' ' + esc(c.item.name.toLowerCase()) + ' (' + esc(c.item.models[c.pref].label) + ').</span>' : '') +
-      (c.limit ? '<span class="note">Price in their mind: up to ' + cur(c.limit) + '.</span>' : '<span class="note">They were never going to buy today.</span>') +
+      (c.limit ? '' : '<span class="note">They were never going to buy today.</span>') +
       '<div class="rows">' + r.rows.map((x) => '<div><span>' + esc(x[0]) + '</span><span class="' + (x[1] >= 0 ? 'plus' : 'minus') + '">' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]) + '</span></div>').join('') +
       (r.repD ? '<div><span>Reputation ' + (r.repD > 0 ? 'up' : 'down') + ' (now ' + S.rep + ')</span><span class="' + (r.repD > 0 ? 'plus' : 'minus') + '">' + (r.repD > 0 ? '+' : '−') + Math.abs(r.repD) + '%</span></div>' : '') +
       '<div style="font-weight:700"><span>This customer</span><span>' + (r.pts >= 0 ? '+' : '−') + Math.abs(r.pts) + '</span></div></div>' +
@@ -1493,6 +1493,7 @@ function viewEnd() {
   if (S.mode === 'career') {
     const out = S.gallaOut || [], open = S.gallaOpen != null ? S.gallaOpen : K.cash - S.paid + out.reduce((a, x) => a + x[1], 0);
     top = '<div class="galla"><div><span>Profit added to your galla</span><br><b>+' + gallaMoney(S.paid) + '</b></div><div style="text-align:right"><span>Galla now</span><br><b style="font-size:22px">' + gallaMoney(K.cash) + '</b></div></div>' +
+      '<div class="coach" style="font-size:16px">' + (S.newBest ? '🏆 <b>New best day at your ' + esc(shopById(S.shop).short.toLowerCase()) + ' shop: ' + total() + ' points!</b>' + (S.prevBest ? ' Your old best was ' + S.prevBest + '.' : '') : 'Your best day here is <b>' + S.prevBest + '</b> points. Today: ' + total() + '. Open again for new customers and beat it!') + '</div>' +
       '<div class="coach"><b>Your galla today</b><br>Opening: ' + gallaMoney(open) + '<br>Profit from sales: +' + gallaMoney(S.paid) + out.map((x) => '<br>' + esc(x[0]) + ': −' + gallaMoney(x[1])).join('') + '<br><b>Closing: ' + gallaMoney(K.cash) + '</b></div>';
   }
   if (S.mode === 'daily' && S.paid) top = '<div class="coach">🔥 <b>' + K.streak + '-day streak.</b> Today\'s profit of ' + gallaMoney(S.paid) + ' also went into your shop\'s galla.</div>';
