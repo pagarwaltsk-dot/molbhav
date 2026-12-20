@@ -812,7 +812,7 @@ function startGame(mode, shopId, seed) {
   const sh = shopById(S.shop), car = mode === 'career';
   S.queue = mode === 'practice' ? [practiceCustomer()] : dailyQueue(S.seedKey, S.event, sh);
   S.stock = {}; S.grabbed = {}; S.rep = car && K.up.board ? 70 : 60; S.extra = 0; S.goalPts = 0; S.tip = false; S.evHold = false; S.lastEv = 0; S.evLog = [];
-  S.chhotu = car && K.up.chhotu ? 1 : 0; S.badReg = null; S.adsLeft = car ? ADS_PER_DAY : 0;
+  S.chhotu = car && K.up.chhotu ? 1 : 0; S.badReg = null; S.gallaOpen = K.cash; S.gallaOut = []; S.adsLeft = car ? ADS_PER_DAY : 0;
   S.evPlan = shuffle(['supplier', 'borrow', 'tip'], seeded('evp-' + S.seedKey + S.shop)).slice(0, 2);
   if (car) careerExtras(sh);
   const sr = mode === 'practice' ? Math.random : seeded('stock-' + S.seedKey);
@@ -932,7 +932,7 @@ function evChoice(yes) {
   const e = S.ev; let msg = '';
   if (e.t === 'supplier') { if (yes) { S.stock[e.item] = inStock(e.item) + 3; S.extra -= 10; msg = 'Restocked ' + ALL[e.item].name + '.'; } }
   if (e.t === 'borrow') { if (yes) { S.stock[e.item] = Math.max(0, inStock(e.item) - 2); repAdd(8); msg = 'Sharma ji will remember this. Reputation +8.'; } else { repAdd(-4); msg = 'Sharma ji looked hurt. Reputation −4.'; } }
-  if (e.t === 'complaint') { if (yes) { K.cash = Math.max(0, K.cash - 150); saveK(); repAdd(6); msg = 'Peace made. Reputation +6.'; } else { repAdd(-8); msg = 'Other customers heard everything. Reputation −8.'; } }
+  if (e.t === 'complaint') { if (yes) { K.cash = Math.max(0, K.cash - 150); (S.gallaOut = S.gallaOut || []).push(['Gift to ' + S.badReg.name + ' (to make peace)', 150]); saveK(); repAdd(6); msg = 'Peace made. Reputation +6.'; } else { repAdd(-8); msg = 'Other customers heard everything. Reputation −8.'; } }
   if (e.t === 'tip') { if (yes) { S.extra -= 5; S.tip = true; msg = 'The chaiwala winks. He will signal the next stock grabber.'; } }
   S.evLog.push((e.ico || '') + ' ' + e.title + ': ' + (yes ? e.yes : e.no).toLowerCase());
   S.ev = null; S.evMsg = msg; nextCustomer(false);
@@ -1490,7 +1490,11 @@ function viewEnd() {
     const d = sc - S.vs.score;
     top = '<div class="vs"><div><span class="note">Your friend</span><b>' + S.vs.score + '</b></div><div><span class="note">You</span><b>' + sc + '</b></div></div><div class="coach" style="text-align:center"><b>' + (d > 0 ? 'You won by ' + d + ' points! 🎉' : d < 0 ? 'Your friend won by ' + (-d) + ' points.' : 'It\'s a tie!') + '</b></div>';
   }
-  if (S.mode === 'career') top = '<div class="galla"><div><span>Profit added to your galla</span><br><b>+' + gallaMoney(S.paid) + '</b></div><div style="text-align:right"><span>Galla now</span><br><b style="font-size:22px">' + gallaMoney(K.cash) + '</b></div></div>';
+  if (S.mode === 'career') {
+    const out = S.gallaOut || [], open = S.gallaOpen != null ? S.gallaOpen : K.cash - S.paid + out.reduce((a, x) => a + x[1], 0);
+    top = '<div class="galla"><div><span>Profit added to your galla</span><br><b>+' + gallaMoney(S.paid) + '</b></div><div style="text-align:right"><span>Galla now</span><br><b style="font-size:22px">' + gallaMoney(K.cash) + '</b></div></div>' +
+      '<div class="coach"><b>Your galla today</b><br>Opening: ' + gallaMoney(open) + '<br>Profit from sales: +' + gallaMoney(S.paid) + out.map((x) => '<br>' + esc(x[0]) + ': −' + gallaMoney(x[1])).join('') + '<br><b>Closing: ' + gallaMoney(K.cash) + '</b></div>';
+  }
   if (S.mode === 'daily' && S.paid) top = '<div class="coach">🔥 <b>' + K.streak + '-day streak.</b> Today\'s profit of ' + gallaMoney(S.paid) + ' also went into your shop\'s galla.</div>';
   if (S.newDiary && S.newDiary.length) top += '<div class="coach">📖 <b>New in your customer diary:</b> ' + esc(S.newDiary.map((k) => P[k].label.toLowerCase()).join(', ')) + '.</div>';
   return '<div class="top"><h1>Shop closed</h1>' + voiceBtn() + '</div><div class="end">' +
