@@ -141,6 +141,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.vs div{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px}.vs b{display:block;font-family:'Baloo 2',sans-serif;font-size:30px;color:#1d2b53}
 .code{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:800;letter-spacing:1px;background:#fff;border:2px dashed #c9b48a;border-radius:12px;padding:10px;text-align:center;color:#1d2b53}
 .row2{display:flex;gap:8px}.row2 input{flex:1;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font:inherit;text-transform:uppercase}
+.scene.leaving .cust{animation:none;transform:translateX(70px);opacity:.55;transition:transform .6s,opacity .6s}
+.adbox{position:fixed;inset:0;z-index:50;background:rgba(10,15,35,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.adin{background:#fff;border-radius:20px;max-width:380px;width:100%;padding:22px;display:flex;flex-direction:column;gap:10px;text-align:center;color:#1d2b53}
+.adtag{align-self:flex-start;background:#eee;color:#555;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px}
+.adart{font-size:64px;line-height:1}.adin h2{font-size:26px}.adin p{font-size:15px;color:#555}
+.adtime{font-weight:800;font-size:18px;padding:12px;border-radius:12px;background:#f4f0e6}
+@media (prefers-reduced-motion:reduce){.scene.leaving .cust{transition:none}}
 .goals{display:flex;gap:6px;padding:6px 10px 8px;background:var(--navy);overflow-x:auto;flex:none}
 .goal{flex:none;font-size:12px;font-weight:600;color:#c7d0e6;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .goal.ok{background:#2f8f6e;color:#fff}.goal.no{background:rgba(179,38,30,.55);color:#fff;text-decoration:line-through}
@@ -724,7 +731,7 @@ function startGame(mode, shopId, seed) {
   const sh = shopById(S.shop), car = mode === 'career';
   S.queue = mode === 'practice' ? [practiceCustomer()] : dailyQueue(S.seedKey, S.event, sh);
   S.stock = {}; S.grabbed = {}; S.rep = car && K.up.board ? 70 : 60; S.extra = 0; S.goalPts = 0; S.tip = false; S.evHold = false; S.lastEv = 0; S.evLog = [];
-  S.chhotu = car && K.up.chhotu ? 1 : 0; S.badReg = null;
+  S.chhotu = car && K.up.chhotu ? 1 : 0; S.badReg = null; S.adsLeft = car ? ADS_PER_DAY : 0;
   S.evPlan = shuffle(['supplier', 'borrow', 'tip'], seeded('evp-' + S.seedKey + S.shop)).slice(0, 2);
   if (car) careerExtras(sh);
   const sr = mode === 'practice' ? Math.random : seeded('stock-' + S.seedKey);
@@ -1023,7 +1030,50 @@ function sale(price) {
   say(profit >= 0 ? 's' : 'x', 'Sold for ' + money(price) + ' · ' + (profit >= 0 ? 'profit ' : 'loss ') + money(Math.abs(profit)) + ' · ' + inStock(c.item.id) + ' left');
   done({ outcome: 'sale', price, profit, read, rows, prem: c.item.models[c.m].tier === 'Premium' });
 }
+/* ---------- rewarded ad: call a walking-out customer back ---------- */
+const ADS_PER_DAY = 3;
+const canRevive = () => S.mode === 'career' && (S.adsLeft || 0) > 0 && !S.cust.revived;
+function cgSDK() { try { const sdk = window.CrazyGames && window.CrazyGames.SDK; return sdk && sdk.environment === 'crazygames' ? sdk : null; } catch (e) { return null; } }
+function showAd() {
+  hush();
+  const sdk = cgSDK();
+  if (sdk) {
+    return new Promise((res) => {
+      try { sdk.ad.requestAd('rewarded', { adStarted: () => {}, adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); }
+    });
+  }
+  return sampleAd();
+}
+function sampleAd() {
+  return new Promise((res) => {
+    const box = document.createElement('div');
+    box.className = 'adbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Sample advertisement');
+    let left = 5;
+    const draw = () => {
+      box.innerHTML = '<div class="adin"><span class="adtag">Sample ad</span><div class="adart" aria-hidden="true">📣</div><h2>Your brand could be here</h2><p>Real video ads will play here after launch. Watching one calls the customer back to your counter.</p>' +
+        (left > 0 ? '<div class="adtime">Reward in ' + left + '…</div>' : '<button class="btn b-saf" id="adclose">Close and call them back</button>') + '</div>';
+      const b = box.querySelector('#adclose'); if (b) { b.onclick = () => { box.remove(); res(true); }; b.focus(); }
+    };
+    draw(); document.body.appendChild(box);
+    const t = setInterval(() => { left--; draw(); if (left <= 0) clearInterval(t); }, 1000);
+  });
+}
+function adBack() {
+  const c = S.cust;
+  S.phase = 'think'; render();
+  showAd().then((ok) => {
+    if (!ok) return endFinal('walk');
+    S.adsLeft--; c.revived = true; c.round = Math.max(0, c.pat - 1); c.mood = 'frown';
+    S.log.push({ w: 'e', t: c.name + ' stopped at the door and turned back.' });
+    say('c', pick('rv', [['Achha theek hai... ek aakhri baar bolo.', 'अच्छा ठीक है... एक आखिरी बार बोलो।', 'Fine... tell me one last time.'], ['Ruko. Sahi rate bolo toh le ' + G(c, 'leta', 'leti') + ' hoon.', 'रुको। सही रेट बोलो तो ले ' + G(c, 'लेता', 'लेती') + ' हूँ।', 'Wait. Give me a fair price and I will take it.']]), 'frown');
+    S.phase = 'open'; render();
+  });
+}
 function end(kind) {
+  if (kind === 'walk' && canRevive()) { S.phase = 'walkout'; chime(false); render(); return; }
+  return endFinal(kind);
+}
+function endFinal(kind) {
   const c = S.cust;
   const map = {
     walk: ['Customer walked out', [['Customer left unhappy', -30]], false],
@@ -1222,6 +1272,10 @@ function viewPlay() {
     ctrl = c.pid === 'emi'
       ? '<div class="lbl">' + esc(c.name) + ' wants to pay in instalments</div><div class="g2"><button class="btn b-line" data-a="udhaar">Offer EMI<small>through finance company</small></button><button class="btn b-line" data-a="cash">Cash or UPI only<small>full payment now</small></button></div>'
       : '<div class="lbl">' + esc(c.name) + ' wants to pay next week</div><div class="g2"><button class="btn b-line" data-a="cash">Cash, please<small>politely say no to credit</small></button><button class="btn b-line" data-a="udhaar">Write it as udhaar<small>they pay later</small></button></div>';
+  } else if (S.phase === 'walkout') {
+    ctrl = '<div class="lbl">' + esc(c.name) + ' is walking out of your shop…</div><div class="g2">' +
+      '<button class="btn b-saf" data-a="adback">📺 Watch a short ad<small>call ' + esc(c.name) + ' back · ' + S.adsLeft + ' of ' + ADS_PER_DAY + ' left today</small></button>' +
+      '<button class="btn b-line" data-a="letgo">Let them go<small>customer lost</small></button></div>';
   } else if (S.phase === 'think') {
     ctrl = '<div class="lbl">' + esc(c.name) + ' is thinking…</div><div style="height:160px"></div>';
   } else {
@@ -1242,7 +1296,7 @@ function viewPlay() {
   const it = placed ? itemById(c.shownItem) : null;
   return '<div class="top"><div style="flex:1;line-height:1.15"><h1 style="font-size:19px">' + esc(shopById(S.shop).head) + '</h1><span style="font-size:12px;color:#c7d0e6">' + head + '</span></div>' +
     (S.streak >= 2 ? '<span class="streak">Streak ' + S.streak + '</span>' : '') + voiceBtn() + '<span class="pill">' + total() + ' pts</span></div>' + goalBar() +
-    '<div class="scene">' + popHTML() + (c.flag && S.phase !== 'done' ? '<div class="tipflag">' + (c.flag === 'cctv' ? '📹 CCTV: this face was seen buying cheap stock before' : '☕ Chaiwala\'s signal: this one is a stock grabber') + '</div>' : '') + shelvesSVG(shopById(S.shop)) + '<div class="cust' + (enter ? ' enter' : '') + '">' + avatar(c) + '</div><div class="ctr"></div>' +
+    '<div class="scene' + (S.phase === 'walkout' ? ' leaving' : '') + '">' + popHTML() + (c.flag && S.phase !== 'done' ? '<div class="tipflag">' + (c.flag === 'cctv' ? '📹 CCTV: this face was seen buying cheap stock before' : '☕ Chaiwala\'s signal: this one is a stock grabber') + '</div>' : '') + shelvesSVG(shopById(S.shop)) + '<div class="cust' + (enter ? ' enter' : '') + '">' + avatar(c) + '</div><div class="ctr"></div>' +
     (placed ? '<div class="prod' + (insp ? ' insp' : '') + '">' + itemSVG(c.shownItem, c.m, 120, 108, esc(it.name + ', ' + it.models[c.m].tier + ' model, on the counter')) + '</div>' : '<div class="spot" aria-hidden="true"></div>') +
     '<div class="tag"><b>' + esc(c.name) + '</b>' + (dots ? '<div class="dots">Patience ' + dots + '</div>' : '<div class="dots">Mood: relaxed</div>') + '</div>' +
     (waiting > 0 ? '<div class="queue">' + ICON.person + ' ' + waiting + ' waiting</div>' : '') + '</div>' +
@@ -1343,6 +1397,8 @@ $app.addEventListener('click', (e) => {
   else if (a === 'nostock') noStock();
   else if (a === 'evyes') evChoice(true);
   else if (a === 'chhotu') askChhotu();
+  else if (a === 'adback') adBack();
+  else if (a === 'letgo') endFinal('walk');
   else if (a === 'hub') { hush(); S.screen = 'hub'; S.back = 'hub'; render(); }
   else if (a === 'diary') { S.back = S.screen === 'hub' ? 'hub' : 'start'; S.screen = 'diary'; render(); }
   else if (a === 'board') { S.screen = 'board'; render(); }
