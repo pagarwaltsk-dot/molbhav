@@ -624,6 +624,8 @@ const UPG = [
 const TITLES = ['Thela wala', 'Chhota dukandaar', 'Dukandaar', 'Pakka vyapari', 'Bada vyapari', 'Bazaar ka ustaad', 'Seth ji'];
 const defCareer = () => ({ cash: 300, days: 0, earned: 0, shops: ['mandi'], up: {}, diary: {}, regulars: [], streak: 0, streakBest: 0, streakLast: '' });
 let K = (() => { try { return Object.assign(defCareer(), JSON.parse(store.get('molbhav-career') || '{}')); } catch (e) { return defCareer(); } })();
+if (!K.day) { K.day = (K.days || 0) + 1; K.dayBest = 0; K.dayPlayed = false; }
+function nextDay() { if (!K.dayPlayed) return; K.day++; K.days = K.day - 1; K.dayBest = 0; K.dayPlayed = false; saveK(); }
 const saveK = () => store.set('molbhav-career', JSON.stringify(K));
 const gallaMoney = (inrAmt) => money(rp(inrAmt * CUR.rate));
 const fixedDay = () => S.mode !== 'practice';
@@ -923,7 +925,7 @@ function showEvent(t) {
   S.ev = { t, item, ...({
     supplier: { ico: '🚚', title: 'Supplier van at the door', body: 'Fresh stock of ' + nm + ' is on the van. You have ' + inStock(item) + ' left. Take 3 more now? It costs you 10 points in advance.', yes: 'Take 3 more', yesS: '−10 points · +3 ' + nm, no: 'Not today', noS: 'keep your points' },
     borrow: { ico: '🤝', title: 'Neighbour needs a favour', body: 'Sharma ji from the next shop ran out. He wants to borrow 2 × ' + nm + ' till tomorrow. You have ' + inStock(item) + '.', yes: 'Lend 2', yesS: 'reputation +8 · −2 stock', no: 'Say sorry', noS: 'reputation −4' },
-    complaint: S.badReg ? { ico: '😠', title: S.badReg.name + ' is back, and angry', body: 'Last time ' + S.badReg.name + ' walked out of your shop over the price of ' + ALL[S.badReg.item].name.toLowerCase() + '. Now ' + (S.badReg.g === 'f' ? 'she' : 'he') + ' is complaining loudly in front of your customers.', yes: 'Say sorry, give a small gift', yesS: gallaMoney(150) + ' from your galla · reputation +6', no: 'Argue back', noS: 'reputation −8' } : null,
+    complaint: S.badReg ? { ico: '😠', title: S.badReg.name + ' is back, and angry', body: 'Last time ' + S.badReg.name + ' walked out of your shop over the price of ' + ALL[S.badReg.item].name.toLowerCase() + '. Now ' + (S.badReg.g === 'f' ? 'she' : 'he') + ' is complaining loudly in front of your customers.', yes: 'Say sorry, give a small gift', yesS: gallaMoney(150) + ' from today\'s earnings · reputation +6', no: 'Argue back', noS: 'reputation −8' } : null,
     tip: { ico: '☕', title: 'The chaiwala has gossip', body: 'He says he knows which customer is a stock grabber today, and will point out the next one for a cup of tea and a samosa.', yes: 'Buy him tea', yesS: '−5 points', no: 'Ignore him', noS: 'save your points' }
   })[t] };
   S.phase = 'event'; S.rack = null; render();
@@ -932,7 +934,7 @@ function evChoice(yes) {
   const e = S.ev; let msg = '';
   if (e.t === 'supplier') { if (yes) { S.stock[e.item] = inStock(e.item) + 3; S.extra -= 10; msg = 'Restocked ' + ALL[e.item].name + '.'; } }
   if (e.t === 'borrow') { if (yes) { S.stock[e.item] = Math.max(0, inStock(e.item) - 2); repAdd(8); msg = 'Sharma ji will remember this. Reputation +8.'; } else { repAdd(-4); msg = 'Sharma ji looked hurt. Reputation −4.'; } }
-  if (e.t === 'complaint') { if (yes) { K.cash = Math.max(0, K.cash - 150); (S.gallaOut = S.gallaOut || []).push(['Gift to ' + S.badReg.name + ' (to make peace)', 150]); saveK(); repAdd(6); msg = 'Peace made. Reputation +6.'; } else { repAdd(-8); msg = 'Other customers heard everything. Reputation −8.'; } }
+  if (e.t === 'complaint') { if (yes) { (S.gallaOut = S.gallaOut || []).push(['Gift to ' + S.badReg.name + ' (to make peace)', 150]); saveK(); repAdd(6); msg = 'Peace made. Reputation +6.'; } else { repAdd(-8); msg = 'Other customers heard everything. Reputation −8.'; } }
   if (e.t === 'tip') { if (yes) { S.extra -= 5; S.tip = true; msg = 'The chaiwala winks. He will signal the next stock grabber.'; } }
   S.evLog.push((e.ico || '') + ' ' + e.title + ': ' + (yes ? e.yes : e.no).toLowerCase());
   S.ev = null; S.evMsg = msg; nextCustomer(false);
@@ -1016,8 +1018,14 @@ function finish() {
     if (K.streakLast !== S.date) { K.streak = K.streakLast === yday() ? K.streak + 1 : 1; K.streakLast = S.date; K.streakBest = Math.max(K.streakBest, K.streak); }
     postScore(total());
   }
-  if (first || S.mode === 'career') { S.paid = Math.max(0, Math.round(prof)); K.cash += S.paid; K.earned += S.paid; }
-  if (S.mode === 'career') { K.days++; K.best = K.best || {}; const pb = K.best[S.shop] || 0; S.prevBest = pb; S.newBest = total() > pb; if (S.newBest) K.best[S.shop] = total(); }
+  if (first) { S.paid = Math.max(0, Math.round(prof)); K.cash += S.paid; K.earned += S.paid; }
+  if (S.mode === 'career') {
+    const gifts = (S.gallaOut || []).reduce((a, x) => a + x[1], 0);
+    S.tryProfit = Math.round(prof); S.tryNet = Math.round(prof - gifts); S.prevDayBest = K.dayBest || 0;
+    S.gain = Math.max(0, S.tryNet - S.prevDayBest);
+    K.cash += S.gain; K.earned += S.gain; K.dayBest = Math.max(S.prevDayBest, S.tryNet); K.dayPlayed = true;
+  }
+  if (S.mode === 'career') { K.best = K.best || {}; const pb = K.best[S.shop] || 0; S.prevBest = pb; S.newBest = total() > pb; if (S.newBest) K.best[S.shop] = total(); }
   saveK();
   if (S.mode === 'daily') loadBoard();
   hush(); render();
@@ -1308,9 +1316,9 @@ function viewStart() {
       (played ? '<div class="done-note">You scored ' + esc(played) + ' today. Tomorrow: ' + esc(shopForDate(tomorrow()).head) + '.</div>' : '<div><label for="nm">Your name on the leaderboard</label><input id="nm" maxlength="20" autocomplete="nickname" value="' + esc(S.name) + '" placeholder="e.g. Pratik"></div>') +
       '<button class="btn b-navy" data-a="daily">' + (played ? 'Replay today\'s challenge' : 'Play today\'s challenge') + '<small>' + (played ? 'practice only, your score is saved' : '10 customers · about 5 minutes') + '</small></button></div>' +
     '<div class="mode mine"><span class="mtag">My shop · play anytime</span><h3>From sabzi thela to showroom</h3><p>Your own business. Every day\'s profit goes into your galla. Spend it on bigger shops and upgrades.</p>' +
-      '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span style="font-size:13px;color:#c7d0e6">Galla (cash box)</span><div class="gbig">' + gallaMoney(K.cash) + '</div></div><div style="text-align:right;font-size:13px;color:#c7d0e6">' + esc(title) + '<br>' + K.days + ' days in business' + (Object.keys(K.best || {}).length ? '<br>Best day: ' + Math.max.apply(null, Object.values(K.best)) + ' pts' : '') + '</div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:end;gap:10px"><div><span style="font-size:13px;color:#c7d0e6">Galla (cash box)</span><div class="gbig">' + gallaMoney(K.cash) + '</div></div><div style="text-align:right;font-size:13px;color:#c7d0e6">' + esc(title) + '<br>Day ' + K.day + (K.dayPlayed ? ' · best ' + gallaMoney(K.dayBest) : '') + '</div></div>' +
       '<div class="ladder" aria-label="Shops you own">' + SHOPORDER.map((id) => '<div class="rung' + (K.shops.includes(id) ? ' own' : '') + '">' + esc(shopById(id).short) + '</div>').join('') + '</div>' +
-      '<button class="btn b-saf" data-a="hub">' + (K.days ? 'Open my shop' : 'Start my sabzi thela') + '<small>' + (K.days ? 'day ' + (K.days + 1) + ' · upgrades and new shops' : 'you start with ' + gallaMoney(300) + ' in your galla') + '</small></button></div>' +
+      '<button class="btn b-saf" data-a="hub">' + (K.day > 1 || K.dayPlayed ? 'Open my shop' : 'Start my sabzi thela') + '<small>' + (K.day > 1 || K.dayPlayed ? 'day ' + K.day + ' · upgrades and new shops' : 'you start with ' + gallaMoney(300) + ' in your galla') + '</small></button></div>' +
     '</div>' +
     '<div class="extras"><div class="card2"><h3>Play with a friend</h3><span class="note">Got a challenge code? Play the exact same 10 customers and beat their score.</span>' +
       '<div class="row2"><input id="code" maxlength="24" placeholder="e.g. UT-20261220-612" aria-label="Challenge code" value="' + esc(S.codeIn || '') + '"><button class="btn b-saf" style="width:auto;padding:0 18px" data-a="playcode">Play</button></div>' +
@@ -1330,9 +1338,9 @@ function viewStart() {
 function viewHub() {
   const nextShop = SHOPORDER.find((id) => !K.shops.includes(id));
   return '<div class="top"><h1>My shop</h1>' + voiceBtn() + '</div><div class="end">' +
-    '<div class="galla"><div><span>Galla (cash box)</span><br><b>' + gallaMoney(K.cash) + '</b></div><div style="text-align:right"><span>' + esc(TITLES[Math.min(TITLES.length - 1, K.shops.length - 1)]) + '</span><br><span>' + K.days + ' days in business</span></div></div>' +
-    '<h3 style="font-size:22px">Open for the day</h3><div class="pick">' + SHOPORDER.filter((id) => K.shops.includes(id)).map((id) => '<button class="act" data-a="career" data-v="' + id + '">' + esc(shopById(id).title) + ((K.best || {})[id] ? '<br><small style="font-size:11px;font-weight:600">Best ' + K.best[id] + '</small>' : '') + '</button>').join('') + '</div>' +
-    '<span class="note">10 new customers every time you open. Your best day in each shop is saved, so play again to beat it. Upgrades work here, and regulars you treated well (or badly) come back.</span>' +
+    '<div class="galla"><div><span>Galla (cash box)</span><br><b>' + gallaMoney(K.cash) + '</b></div><div style="text-align:right"><span>' + esc(TITLES[Math.min(TITLES.length - 1, K.shops.length - 1)]) + '</span><br><span>Day ' + K.day + '</span></div></div>' +
+    '<h3 style="font-size:22px">Day ' + K.day + '</h3>' + (K.dayPlayed ? '<div class="coach">Best earnings for day ' + K.day + ': <b>' + gallaMoney(K.dayBest) + '</b>. Play again to beat it: only the extra is added to your galla. Or move on.</div><button class="btn b-saf" data-a="nextday">Start day ' + (K.day + 1) + '<small>keep ' + gallaMoney(K.dayBest) + ' for day ' + K.day + '</small></button>' : '') + '<div class="lbl">' + (K.dayPlayed ? 'Play day ' + K.day + ' again in' : 'Open for the day') + '</div><div class="pick">' + SHOPORDER.filter((id) => K.shops.includes(id)).map((id) => '<button class="act" data-a="career" data-v="' + id + '">' + esc(shopById(id).title) + '' + '</button>').join('') + '</div>' +
+    '<span class="note">10 new customers every time you open. Play a day as many times as you like: your best try of the day goes into the galla. Upgrades work here, and regulars you treated well (or badly) come back.</span>' +
     (nextShop ? '<h3 style="font-size:22px">Buy a new shop</h3>' + SHOPORDER.filter((id) => !K.shops.includes(id)).map((id) => { const c = SHOPCOST[id], ok = K.cash >= c; return '<button class="buy" data-a="buyshop" data-v="' + id + '"' + (ok ? '' : ' disabled') + '><span class="bi">🏪</span><span class="bt"><b>' + esc(shopById(id).head) + '</b><small>' + esc(shopById(id).items.slice(0, 4).map((x) => ALL[x].name).join(', ')) + '…</small></span><span class="bp">' + gallaMoney(c) + '</span></button>'; }).join('') : '<div class="coach"><b>You own every shop in the bazaar. Seth ji!</b></div>') +
     '<h3 style="font-size:22px">Upgrades</h3>' + UPG.map((u) => { const own = K.up[u.id], ok = K.cash >= u.cost; return '<button class="buy' + (own ? ' own' : '') + '" data-a="buyup" data-v="' + u.id + '"' + (own || !ok ? ' disabled' : '') + '><span class="bi">' + u.icon + '</span><span class="bt"><b>' + esc(u.name) + '</b><small>' + esc(u.text) + '</small></span><span class="bp">' + (own ? '✓ Owned' : gallaMoney(u.cost)) + '</span></button>'; }).join('') +
     (K.regulars.length ? '<div class="coach"><b>People who remember you:</b> ' + K.regulars.map((r) => esc(r.name) + (r.good ? ' 🙂' : ' 😠')).join(', ') + '</div>' : '') +
@@ -1491,15 +1499,15 @@ function viewEnd() {
     top = '<div class="vs"><div><span class="note">Your friend</span><b>' + S.vs.score + '</b></div><div><span class="note">You</span><b>' + sc + '</b></div></div><div class="coach" style="text-align:center"><b>' + (d > 0 ? 'You won by ' + d + ' points! 🎉' : d < 0 ? 'Your friend won by ' + (-d) + ' points.' : 'It\'s a tie!') + '</b></div>';
   }
   if (S.mode === 'career') {
-    const out = S.gallaOut || [], open = S.gallaOpen != null ? S.gallaOpen : K.cash - S.paid + out.reduce((a, x) => a + x[1], 0);
-    top = '<div class="galla"><div><span>Profit added to your galla</span><br><b>+' + gallaMoney(S.paid) + '</b></div><div style="text-align:right"><span>Galla now</span><br><b style="font-size:22px">' + gallaMoney(K.cash) + '</b></div></div>' +
-      '<div class="coach" style="font-size:16px">' + (S.newBest ? '🏆 <b>New best day at your ' + esc(shopById(S.shop).short.toLowerCase()) + ' shop: ' + total() + ' points!</b>' + (S.prevBest ? ' Your old best was ' + S.prevBest + '.' : '') : 'Your best day here is <b>' + S.prevBest + '</b> points. Today: ' + total() + '. Open again for new customers and beat it!') + '</div>' +
-      '<div class="coach"><b>Your galla today</b><br>Opening: ' + gallaMoney(open) + '<br>Profit from sales: +' + gallaMoney(S.paid) + out.map((x) => '<br>' + esc(x[0]) + ': −' + gallaMoney(x[1])).join('') + '<br><b>Closing: ' + gallaMoney(K.cash) + '</b></div>';
+    const out = S.gallaOut || [], d = K.day, prev = S.prevDayBest || 0;
+    top = '<div class="galla"><div><span>Day ' + d + ' · this try earned</span><br><b>' + (S.tryNet < 0 ? '−' : '') + gallaMoney(Math.abs(S.tryNet)) + '</b></div><div style="text-align:right"><span>Galla now</span><br><b style="font-size:22px">' + gallaMoney(K.cash) + '</b></div></div>' +
+      '<div class="coach" style="font-size:16px">' + (S.gain > 0 ? (prev > 0 ? '🏆 <b>New best for day ' + d + '!</b> You beat your earlier ' + gallaMoney(prev) + ', so ' + gallaMoney(S.gain) + ' more went into your galla.' : '<b>' + gallaMoney(S.gain) + ' went into your galla.</b> Play day ' + d + ' again: if you earn more, the difference is added.') : 'Your best for day ' + d + ' is still <b>' + gallaMoney(prev) + '</b>, so your galla stays the same. Only your best try of the day counts.') + '</div>' +
+      '<div class="coach"><b>This try</b><br>Profit from sales: ' + gallaMoney(S.tryProfit) + out.map((x) => '<br>' + esc(x[0]) + ': −' + gallaMoney(x[1])).join('') + '<br>Earned this try: ' + gallaMoney(S.tryNet) + '<br><b>Best for day ' + d + ': ' + gallaMoney(K.dayBest) + '</b></div>';
   }
   if (S.mode === 'daily' && S.paid) top = '<div class="coach">🔥 <b>' + K.streak + '-day streak.</b> Today\'s profit of ' + gallaMoney(S.paid) + ' also went into your shop\'s galla.</div>';
   if (S.newDiary && S.newDiary.length) top += '<div class="coach">📖 <b>New in your customer diary:</b> ' + esc(S.newDiary.map((k) => P[k].label.toLowerCase()).join(', ')) + '.</div>';
   return '<div class="top"><h1>Shop closed</h1>' + voiceBtn() + '</div><div class="end">' +
-    top + '<div class="big"><div><span>' + esc(shopById(S.shop).head) + ' · ' + ({ daily: 'today\'s score', career: 'day ' + K.days, challenge: 'challenge', practice: 'practice' })[S.mode] + '</span><div class="bal">' + sc + '</div></div><div><span>Reputation ' + S.rep + ' · rank</span><div class="rank">' + rankFor(sc) + '</div></div></div>' +
+    top + '<div class="big"><div><span>' + esc(shopById(S.shop).head) + ' · ' + ({ daily: 'today\'s score', career: 'day ' + K.day, challenge: 'challenge', practice: 'practice' })[S.mode] + '</span><div class="bal">' + sc + '</div></div><div><span>Reputation ' + S.rep + ' · rank</span><div class="rank">' + rankFor(sc) + '</div></div></div>' +
     (nextRank ? '<span class="note">' + (nextRank[0] - sc) + ' more points to become ' + nextRank[1] + '.</span>' : '') +
     '<div class="stats"><div><b>' + sales + '</b><span>sales</span></div><div><b>' + lost + '</b><span>left unhappy</span></div><div><b>' + reads + '/' + R.length + '</b><span>read right</span></div><div><b>' + S.best + '</b><span>best streak</span></div></div>' +
     (S.goals.length ? '<div class="coach"><b>Today\'s goals</b><br>' + S.goals.map((g) => (goalState(g, true) === 'ok' ? '✓ ' : '✗ ') + esc(g.t)).join('<br>') + '<br><b>Goal bonus: +' + S.goalPts + '</b>' + (S.goalPts === 120 ? ' (perfect day!)' : '') + '</div>' : '') +
@@ -1510,7 +1518,7 @@ function viewEnd() {
     '<h3 style="font-size:22px">Your customers</h3><div class="list">' + R.map((r) => '<div class="r"><span>' + esc(r.name) + ' · ' + esc(r.item) + '<small>' + esc(P[r.pid].label) + '</small></span><span style="text-align:right"><span class="stars" style="font-size:15px">' + starStr(r.stars) + '</span><br><span class="' + (r.pts >= 0 ? 'plus' : 'minus') + '">' + (r.pts >= 0 ? '+' : '−') + Math.abs(r.pts) + '</span></span></div>').join('') + '</div>' +
     (shareable ? '<div class="card2"><h3>' + (S.vs ? 'Send your score back' : 'Challenge a friend') + '</h3><span class="note">They play the same 10 customers. Their score is compared with yours.</span><div class="code">' + code + '</div>' +
       '<button class="btn b-saf" data-a="wa" data-v="' + esc(share) + '">Share on WhatsApp</button><button class="btn b-line" data-a="copy" data-v="' + esc(share) + '">' + (S.copied ? 'Copied!' : 'Copy message') + '</button></div>' : '') +
-    (S.mode === 'career' ? '<button class="btn b-saf" data-a="hub">Back to my shop<small>spend your galla on upgrades</small></button><button class="btn b-line" data-a="career" data-v="' + S.shop + '">Open again tomorrow</button>' : '') +
+    (S.mode === 'career' ? '<div class="g2"><button class="btn b-line" data-a="career" data-v="' + S.shop + '">Play day ' + K.day + ' again<small>new customers · beat ' + gallaMoney(K.dayBest) + '</small></button><button class="btn b-saf" data-a="nextday">Start day ' + (K.day + 1) + '<small>keep ' + gallaMoney(K.dayBest) + ' for day ' + K.day + '</small></button></div><button class="btn b-line" data-a="hub">Back to my shop<small>spend your galla on upgrades</small></button>' : '') +
     '<button class="btn b-line" data-a="home">Back to start</button></div>';
 }
 
@@ -1566,6 +1574,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'career') { if (K.shops.includes(v)) startGame('career', v); }
   else if (a === 'chal') startGame('challenge', v);
   else if (a === 'playcode') { const el = document.getElementById('code'); const cd = parseCode((el && el.value) || S.codeIn); if (!cd) { S.codeErr = 'That code doesn\'t look right. It looks like UT-20261220-612.'; render(); } else { S.codeErr = ''; S.vs = cd; startGame('challenge', cd.shop, cd.seed); } }
+  else if (a === 'nextday') { nextDay(); hush(); S.screen = 'hub'; render(); }
   else if (a === 'buyshop') { const c = SHOPCOST[v]; if (!K.shops.includes(v) && K.cash >= c) { K.cash -= c; K.shops.push(v); saveK(); chime(true); render(); } }
   else if (a === 'buyup') { const u = UPG.find((x) => x.id === v); if (u && !K.up[v] && K.cash >= u.cost) { K.cash -= u.cost; K.up[v] = 1; saveK(); chime(true); render(); } }
   else if (a === 'wa') { let done = false; try { if (navigator.share) { navigator.share({ text: v }).catch(() => {}); done = true; } } catch (x) {} if (!done) { try { window.open('https://wa.me/?text=' + encodeURIComponent(v), '_blank', 'noopener'); } catch (x) {} } }
