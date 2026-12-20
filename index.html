@@ -195,6 +195,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
   .stp{flex-direction:column;text-align:center}
   .settings{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.wcust{position:absolute;right:8px;top:58px;width:78px;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}.wcust svg{width:78px;height:117px}
+.waitbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff3dc;border:2px solid #f2c86b;border-radius:14px;padding:8px 10px;margin-bottom:10px;color:#1d2b53}
+.waitbar>div{flex:1 1 150px;display:flex;flex-direction:column;line-height:1.25}.waitbar b{font-size:14px}.waitbar span{font-size:12px;color:#7a5a1a}
+.waitbar .act{flex:0 1 auto;min-height:40px;padding:4px 10px}
 .goals{display:flex;gap:6px;padding:6px 10px 8px;background:var(--navy);overflow-x:auto;flex:none}
 .goal{flex:none;font-size:12px;font-weight:600;color:#c7d0e6;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .goal.ok{background:#2f8f6e;color:#fff}.goal.no{background:rgba(179,38,30,.55);color:#fff;text-decoration:line-through}
@@ -473,6 +477,7 @@ const MEAS = {
   gobhi: [2, '', '', '', 'phool gobhi', 'फूल गोभी', 'cauliflowers'], chilli: [250, 'gram', 'ग्राम', 'g of', 'hari mirch', 'हरी मिर्च', 'green chillies'],
   tea: [1, 'packet', 'पैकेट', 'packs of', 'chai patti', 'चाय पत्ती', 'Assam tea'], biscuit: [1, 'packet', 'पैकेट', 'family packs of', 'biscuit', 'बिस्कुट', 'biscuits']
 };
+const dname = (c) => c.qty > 1 ? cap1((c.br || qp(c.item, c.qty))[2]) : c.item.name;
 const plural = (w) => /s$/.test(w) ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(w) ? w + 'es' : w + 's';
 function qp(it, q) {
   if (!q || q <= 1) return [it.r, it.h, it.e];
@@ -500,7 +505,7 @@ const L = {
       ['Bhaiya, ' + it.r + ' hai?', 'भैया, ' + it.h + ' है?', 'Excuse me, do you have ' + E + '?'],
       [R + ' dikhana zara.', it.h + ' दिखाना ज़रा।', 'Could you show me ' + E + '?'],
       [R + ' chahiye.', it.h + ' चाहिए।', 'I need ' + E + '.'],
-      ['Ek ' + it.r + ' lena tha.', 'एक ' + it.h + ' लेना था।', "I'm looking for " + E + '.'],
+      [(MEAS[it.id] ? cap1(it.r) : 'Ek ' + it.r) + ' lena tha.', (MEAS[it.id] ? '' : 'एक ') + it.h + ' लेना था।', "I'm looking for " + E + '.'],
       [R + ' milega?', it.h + ' मिलेगा?', 'Do you sell ' + E + '?']
     ]);
     if (!c.tell) return base;
@@ -703,13 +708,13 @@ function aiSpeak(text, who, en) {
   const speaker = list ? list[Math.floor(who.voice.pick * list.length) % list.length] : 'shubh';
   const pace = who !== 'shop' && who.pid === 'hurry' ? 1.2 : 1;
   const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/\s+/g, ' ').trim();
-  const k = lang + '|' + speaker + '|' + pace + '|' + clean, g = AIV.gen;
+  const k = lang + '|' + speaker + '|' + pace + '|' + clean, g = AIV.gen, cu = S.cust;
   const urlP = AIV.cache[k] || (AIV.cache[k] = fetch(SUPA.url.replace(/\/$/, '') + '/functions/v1/tts', { method: 'POST', headers: { apikey: SUPA.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: clean, lang, speaker, pace }) })
     .then((r) => (r.ok ? r.json() : { url: null, reason: 'http ' + r.status }))
     .then((j) => { if (!j.url && j.reason === 'cap') AIV.off = true; return j.url || null; })
     .catch(() => null));
   AIV.q = AIV.q.then(() => urlP).then((url) => {
-    if (g !== AIV.gen || !S.voice) return;
+    if (g !== AIV.gen || !S.voice || S.cust !== cu || S.screen !== 'play') return;
     if (!url) { delete AIV.cache[k]; deviceSpeak(text, who, en); return; }
     return new Promise((res) => {
       const a = aiEl(); if (!a) { deviceSpeak(text, who, en); return res(); }
@@ -726,7 +731,7 @@ function speak(text, who, en) {
   deviceSpeak(text, who, en);
 }
 function deviceSpeak(text, who, en) {
-  if (!S.voice || !text) return;
+  if (!S.voice || !text || S.screen !== 'play') return;
   try {
     const ss = window.speechSynthesis; if (!ss) return;
     const u = new SpeechSynthesisUtterance(text.replace(/\s*\.\.\.\s*/g, ', ')); u.lang = en ? 'en-IN' : 'hi-IN';
@@ -745,7 +750,7 @@ function deviceSpeak(text, who, en) {
     ss.speak(u);
   } catch (e) {}
 }
-const hush = () => { AIV.gen++; AIV.q = Promise.resolve(); try { if (AIV.el) AIV.el.pause(); } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} };
+const hush = () => { AIV.gen++; AIV.q = Promise.resolve(); try { if (AIV.el) { AIV.el.onended = null; AIV.el.pause(); AIV.el.removeAttribute('src'); AIV.el.load(); } } catch (e) {} try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {} };
 let AC = null;
 function chime(ok) {
   if (!S.voice) return;
@@ -817,6 +822,7 @@ function startGame(mode, shopId, seed) {
     sh.items.forEach((id) => { S.stock[id] += sr() < 0.5 ? 1 : 0; if (!S.stock[id]) S.stock[id] = 1 + Math.floor(sr() * 3); if (car && K.up.godown) S.stock[id] += 2; });
   }
   S.goals = mode === 'practice' ? [] : makeGoals();
+  S.rushAt = rushPlan(); S.waitC = null;
   S.log = [];
   nextCustomer(true);
 }
@@ -874,7 +880,9 @@ function nextCustomer(first) {
   hush();
   if (!first && !S.evHold) { const t = eventAt(S.idx + 1); if (t) { S.evHold = true; S.lastEv = S.idx + 1; return showEvent(t); } }
   S.evHold = false;
+  const waited = S.waitC, wt = S.waitTicks || 0; S.waitC = null;
   if (!first) S.idx++;
+  while (fixedDay() && S.queue[S.idx] && S.queue[S.idx].done) S.idx++;
   if (fixedDay() && S.idx >= S.queue.length) { finish(); return; }
   if (S.mode === 'practice' && !S.queue[S.idx]) S.queue.push(practiceCustomer());
   S.cust = S.queue[S.idx]; S.phase = 'open'; S.pending = null; S.rack = null;
@@ -884,6 +892,8 @@ function nextCustomer(first) {
   if (fixedDay() && S.idx === S.queue.length - 1) S.log.push({ w: 'e', t: 'Last customer before closing time: points count double!' });
   if (S.tip && c0.pid === 'chor') { c0.flag = true; S.tip = false; }
   if (S.mode === 'career' && K.up.cctv && c0.pid === 'chor') c0.flag = 'cctv';
+  if (waited === c0 && wt >= 2 && !S.waitCalm) { c0.pat = Math.max(1, c0.pat - 1); S.log.push({ w: 'e', t: c0.name + ' waited a long time and is a little annoyed.' }); }
+  startWait();
   if (S.mode === 'career' && K.up.qr && c0.pid === 'hurry' && !c0.qrDone) { c0.qrDone = true; c0.boost *= 1.08; recalc(c0); }
   if (c0.back) S.log.push({ w: 'e', t: c0.name + ' is back! You treated ' + (c0.g === 'f' ? 'her' : 'him') + ' well last time.' });
   if (c0.refBy) S.log.push({ w: 'e', t: 'A new customer, sent by ' + c0.refBy + '.' });
@@ -942,6 +952,58 @@ function noStock() {
     if (S.mode === 'practice') { S.stock[it.id] = 3 + Math.floor(Math.random() * 3); if (S.grabbed) delete S.grabbed[it.id]; }
     end('nostock');
   });
+}
+/* ---------- rush: a second customer waits while you serve ---------- */
+const WAITTICK = ['placem', 'quote', 'hold', 'accept', 'rate', 'use', 'explain', 'deliver', 'nostock', 'cash', 'udhaar'];
+function rushPlan() {
+  if (S.mode === 'practice') return [];
+  const r = seeded('rush-' + S.seedKey + S.shop), n = S.queue.length;
+  const slots = shuffle([1, 2, 4, 5, 6, 7].filter((i) => i < n - 1), r);
+  return slots.slice(0, S.mode === 'career' ? 3 : 2);
+}
+function startWait() {
+  const k = S.idx + 1, w = S.queue[k];
+  if (!w || w.done || !(S.rushAt || []).includes(S.idx)) return;
+  S.waitC = w; S.waitPat = w.pid === 'hurry' ? 2 : 4; S.waitCalm = false; S.waitTicks = 0;
+  S.log.push({ w: 'e', t: w.name + ' also walked in and is waiting.' });
+}
+function tickWait() {
+  const w = S.waitC; if (!w) return;
+  S.waitTicks++; S.waitPat--;
+  if (S.waitPat === 1) S.log.push({ w: 'e', t: w.name + ' is getting impatient…' });
+  if (S.waitPat <= 0) {
+    S.log.push({ w: 'e', t: w.name + ': "Kitni der lagegi? Main chala." (left without being served)' });
+    quickResult(w, 'waitleft', [['Left while waiting', -10]]); repAdd(-2); S.waitC = null;
+  }
+}
+function calmWait() {
+  const w = S.waitC; if (!w || S.waitCalm) return;
+  S.waitCalm = true; S.waitPat += 2;
+  S.log.push({ w: 'e', t: 'You told ' + w.name + ': "Ek minute, ji. Abhi aata hoon."' });
+  render();
+}
+function chhotuServe() {
+  const w = S.waitC; if (!w || S.mode !== 'career' || !K.up.chhotu) return;
+  S.waitC = null;
+  const it = w.item, m = w.pref == null ? 0 : w.pref, cost = it.models[m].cost * w.qty;
+  let msg, rows, out = 'chhotu';
+  if (w.pid === 'spy' || w.pid === 'win') { msg = 'Chhotu let ' + w.name + ' browse. They left without buying.'; rows = []; }
+  else if (inStock(it.id) < w.qty) { msg = 'Chhotu found the shelf empty. ' + w.name + ' left.'; rows = [['Chhotu: out of stock', -10]]; out = 'nostock'; }
+  else if (w.pid === 'chor') { const pr = rp(cost * 1.03); S.stock[it.id] = inStock(it.id) - w.qty; S.grabbed = S.grabbed || {}; S.grabbed[it.id] = 1; msg = 'Chhotu sold ' + dname(w).toLowerCase() + ' to a stock grabber for ' + money(pr) + '. Oops!'; rows = [['Chhotu made a sale', 10], ['Sold to a stock grabber', -20]]; w.profit = pr - cost; }
+  else {
+    const pr = rp(cost * 1.2);
+    if (pr <= w.limit) { S.stock[it.id] = inStock(it.id) - w.qty; w.profit = pr - cost; msg = 'Chhotu sold ' + dname(w).toLowerCase() + ' to ' + w.name + ' for ' + money(pr) + '.'; rows = [['Chhotu made a sale', 10], ['Margin ' + Math.round((pr - cost) / cost * 100) + '%', Math.round((pr - cost) / cost * 50)]]; }
+    else { msg = w.name + ' would not pay Chhotu\'s price and left.'; rows = [['Chhotu lost the sale', -10]]; }
+  }
+  S.log.push({ w: 'e', t: '🧒 ' + msg });
+  quickResult(w, out, rows); render();
+}
+function quickResult(c, outcome, rows) {
+  c.done = true;
+  const r = { outcome, read: false, helper: true, rows, profit: c.profit || 0 };
+  r.pts = rows.reduce((a, x) => a + x[1], 0); r.stars = r.pts > 0 ? 1 : 0;
+  r.pid = c.pid; r.name = c.name; r.item = dname(c); r.popped = true;
+  S.results.push(r);
 }
 function finish() {
   S.screen = 'end'; S.rack = null;
@@ -1186,7 +1248,7 @@ function done(r) {
     saveK();
   }
   r.stars = r.read ? (r.pts >= 55 ? 3 : 2) : (r.pts > 0 ? 1 : 0);
-  r.pid = c.pid; r.name = c.name; r.item = (c.qty > 1 ? c.qty + ' × ' : '') + c.item.name;
+  r.pid = c.pid; r.name = c.name; r.item = dname(c);
   S.results.push(r);
   S.phase = 'done'; render();
 }
@@ -1257,7 +1319,7 @@ function viewStart() {
       '<div class="tiles"><button class="tile" data-a="board"><b>Leaderboard</b><span>Today\'s top players, all India and your state</span></button><button class="tile" data-a="diary"><b>Customer diary</b><span>' + dn + ' of ' + dt + ' customer types found</span></button></div></div>' +
     '<h2>How a sale works</h2><div class="steps">' +
       '<div class="stp">' + itemSVG(shop.items[0], 0, 64, 58) + '<div><b>1. Listen and show</b><span>Hear what they want and put the right item on the counter.</span></div></div>' +
-      '<div class="stp">' + itemSVG(shop.items[2] || shop.items[0], 1, 64, 58) + '<div><b>2. Read them</b><span>Ask questions and watch their face. Some are bargainers, some are stock grabbers.</span></div></div>' +
+      '<div class="stp">' + itemSVG(shop.items[2] || shop.items[0], 1, 64, 58) + '<div><b>2. Read them</b><span>Ask questions and watch their face. Some are bargainers, some are stock grabbers. At busy times a second customer waits, so be quick.</span></div></div>' +
       '<div class="stp">' + itemSVG(shop.items[3] || shop.items[1], 0, 64, 58) + '<div><b>3. Set your price</b><span>Slide to a price. Too high and they walk out. Too low and you earn nothing.</span></div></div></div>' +
     '<div class="card2"><h3>Settings</h3><div class="settings">' +
       '<div class="curp"><label for="rg">Your state</label><select id="rg"><option value="">Choose for state leaderboards</option>' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div>' +
@@ -1389,21 +1451,22 @@ function viewPlay() {
     '<div class="scene' + (S.phase === 'walkout' ? ' leaving' : '') + '">' + popHTML() + (c.flag && S.phase !== 'done' ? '<div class="tipflag">' + (c.flag === 'cctv' ? '📹 CCTV: this face was seen buying cheap stock before' : '☕ Chaiwala\'s signal: this one is a stock grabber') + '</div>' : '') + shelvesSVG(shopById(S.shop)) + '<div class="cust' + (enter ? ' enter' : '') + '">' + avatar(c) + '</div><div class="ctr"></div>' +
     (placed ? '<div class="prod' + (insp ? ' insp' : '') + '">' + itemSVG(c.shownItem, c.m, 120, 108, esc(it.name + ', ' + it.models[c.m].tier + ' model, on the counter')) + '</div>' : '<div class="spot" aria-hidden="true"></div>') +
     '<div class="tag"><b>' + esc(c.name) + '</b>' + (dots ? '<div class="dots">Patience ' + dots + '</div>' : '<div class="dots">Mood: relaxed</div>') + '</div>' +
+    (S.waitC && S.phase !== 'done' ? '<div class="wcust" aria-label="' + esc(S.waitC.name) + ' is waiting">' + avatar(Object.assign({}, S.waitC, { mood: S.waitPat <= 1 ? 'angry' : S.waitPat <= 2 ? 'frown' : 'neutral' })) + '</div>' : '') +
     (waiting > 0 ? '<div class="queue">' + ICON.person + ' ' + waiting + ' waiting</div>' : '') + '</div>' +
     '<div class="chat" aria-live="polite">' + S.log.slice(-6).map((m) => '<div class="msg m-' + m.w + '">' + esc(S.lang === 'en' ? (m.e || m.t) : m.t) + '</div>').join('') + (S.phase === 'think' ? '<div class="msg m-c" style="color:var(--mut)">…</div>' : '') + '</div>' +
-    '<div class="panel">' + (S.phase === 'done' ? '' : '<div class="item"><div><div class="bal">' + (placed ? esc((c.qty > 1 && c.shownItem === c.item.id ? c.qty + ' × ' : '') + it.name + ' · ' + it.models[c.m].tier) : 'Counter is empty') + '</div><span class="note">' + (placed ? esc(cap1(it.models[c.m].label)) + ' · their price in mind is hidden' : 'Listen to what they asked for') + '</span><br><span class="stk' + (placed && inStock(c.shownItem) <= 2 ? ' low' : '') + '">' + (placed ? 'Stock: ' + inStock(c.shownItem) + ' left' : '')  + '</span></div>' + (placed ? '<div class="cost">Your cost<b>' + money(c.cost) + '</b></div>' : '') + '</div>') + ctrl + '</div>' + viewRack();
+    '<div class="panel">' + (S.waitC && ['open', 'counter', 'think', 'credit'].includes(S.phase) ? '<div class="waitbar"><div><b>' + esc(S.waitC.name) + ' is waiting</b><span>Patience ' + Array.from({ length: Math.max(0, S.waitPat) }, () => '●').join('') + ' · each thing you do uses one</span></div>' + (S.phase === 'think' ? '' : (S.waitCalm ? '' : '<button class="act" data-a="wcalm">"Ek minute, ji"</button>') + (S.mode === 'career' && K.up.chhotu ? '<button class="act" data-a="wchhotu">🧒 Chhotu, serve them</button>' : '')) + '</div>' : '') + (S.phase === 'done' ? '' : '<div class="item"><div><div class="bal">' + (placed ? esc((c.shownItem === c.item.id ? dname(c) : it.name) + ' · ' + it.models[c.m].tier) : 'Counter is empty') + '</div><span class="note">' + (placed ? esc(cap1(it.models[c.m].label)) + ' · their price in mind is hidden' : 'Listen to what they asked for') + '</span><br><span class="stk' + (placed && inStock(c.shownItem) <= 2 ? ' low' : '') + '">' + (placed ? 'Stock: ' + inStock(c.shownItem) + ' left' : '')  + '</span></div>' + (placed ? '<div class="cost">Your cost<b>' + money(c.cost) + '</b></div>' : '') + '</div>') + ctrl + '</div>' + viewRack();
 }
 
 function rankFor(sc) { let t = RANKS[0][1]; RANKS.forEach(([p, n]) => { if (sc >= p) t = n; }); return t; }
 function viewEnd() {
   const R = S.results, sc = total();
   const sales = R.filter((r) => r.outcome === 'sale').length;
-  const lost = R.filter((r) => ['walk', 'refused', 'ignored', 'nostock'].includes(r.outcome)).length;
+  const lost = R.filter((r) => ['walk', 'refused', 'ignored', 'nostock', 'waitleft'].includes(r.outcome)).length;
   const grab = R.filter((r) => r.pid === 'chor'), saved = grab.filter((r) => r.read).length, oos = R.filter((r) => r.outcome === 'nostock').length;
   const reads = R.filter((r) => r.read).length;
   const stars = R.reduce((a, r) => a + r.stars, 0);
   const by = {};
-  R.forEach((r) => { by[r.pid] = by[r.pid] || { n: 0, ok: 0 }; by[r.pid].n++; if (r.read) by[r.pid].ok++; });
+  R.filter((r) => !r.helper).forEach((r) => { by[r.pid] = by[r.pid] || { n: 0, ok: 0 }; by[r.pid].n++; if (r.read) by[r.pid].ok++; });
   const good = Object.keys(by).filter((k) => by[k].ok === by[k].n).map((k) => P[k].label.toLowerCase());
   const weak = Object.keys(by).filter((k) => by[k].ok < by[k].n);
   const nextRank = RANKS.find(([p]) => p > sc);
@@ -1418,7 +1481,7 @@ function viewEnd() {
     const avg = R.length ? Math.round(sc / R.length) : 0;
     lb = '<div class="coach">Average <b>' + avg + ' points per customer</b> over ' + R.length + ' customers. In the full game, practice is ranked by this average only after 20+ customers.</div>';
   }
-  const grid = R.map((r) => (r.read ? '🟩' : '🟥')).join('');
+  const grid = R.map((r) => (r.helper ? '⬜' : r.read ? '🟩' : '🟥')).join('');
   const shareable = S.mode === 'daily' || S.mode === 'challenge';
   const code = shareable ? codeFor(sc) : '';
   const share = 'Mol-Bhav 🛒 ' + shopById(S.shop).head + (S.mode === 'daily' ? ' · ' + S.date : '') + '\n' + sc + ' pts · ' + rankFor(sc) + (S.mode === 'daily' && K.streak > 1 ? ' · 🔥' + K.streak : '') + '\n' + grid + (code ? '\nCan you beat me? Enter challenge code ' + code + ' in Mol-Bhav.' : '');
@@ -1467,6 +1530,7 @@ $app.addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const a = b.dataset.a, v = b.dataset.v;
   if (S.phase === 'think' && S.screen === 'play' && a !== 'voice') return;
+  if (S.screen === 'play' && S.waitC && WAITTICK.includes(a)) tickWait();
   if (a === 'voice') { S.voice = !S.voice; if (!S.voice) hush(); render(); }
   else if (a === 'lang') { S.lang = S.lang === 'en' ? 'hi' : 'en'; store.set('molbhav-lang', S.lang); hush(); render(); }
   else if (a === 'daily') startGame('daily');
@@ -1487,6 +1551,8 @@ $app.addEventListener('click', (e) => {
   else if (a === 'nostock') noStock();
   else if (a === 'evyes') evChoice(true);
   else if (a === 'chhotu') askChhotu();
+  else if (a === 'wcalm') calmWait();
+  else if (a === 'wchhotu') chhotuServe();
   else if (a === 'adback') adBack();
   else if (a === 'letgo') endFinal('walk');
   else if (a === 'hub') { hush(); S.screen = 'hub'; S.back = 'hub'; render(); }
