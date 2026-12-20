@@ -462,14 +462,40 @@ function dailyQueue(date, ev, shop) {
 }
 function practiceCustomer() { const sh = shopById(S.shop); const pid = rnd(sh.pids); return makeCustomer(pid, itemFor(pid, Math.random, sh), prefFor(pid, Math.random), S.event.mult, sh); }
 
+/* ---------- quantities spoken naturally: "15 kilo aloo", not "3 5 kilo aloo" ---------- */
+const MEAS = {
+  rice: [5, 'kilo', 'किलो', 'kg of', 'chawal', 'चावल', 'rice'], atta: [5, 'kilo', 'किलो', 'kg of', 'atta', 'आटा', 'atta'],
+  dal: [1, 'kilo', 'किलो', 'kg of', 'arhar dal', 'अरहर दाल', 'toor dal'], sugar: [5, 'kilo', 'किलो', 'kg of', 'cheeni', 'चीनी', 'sugar'],
+  ghee: [1, 'litre', 'लीटर', 'litres of', 'ghee', 'घी', 'ghee'], oil: [1, 'litre', 'लीटर', 'litres of', 'sarson ka tel', 'सरसों का तेल', 'mustard oil'],
+  tomato: [2, 'kilo', 'किलो', 'kg of', 'tamatar', 'टमाटर', 'tomatoes'], onion: [5, 'kilo', 'किलो', 'kg of', 'pyaaz', 'प्याज़', 'onions'],
+  potato: [5, 'kilo', 'किलो', 'kg of', 'aloo', 'आलू', 'potatoes'], apple: [1, 'kilo', 'किलो', 'kg of', 'seb', 'सेब', 'apples'],
+  orange: [1, 'kilo', 'किलो', 'kg of', 'santra', 'संतरा', 'oranges'], banana: [1, 'darjan', 'दर्जन', 'dozen', 'kela', 'केला', 'bananas'],
+  gobhi: [2, '', '', '', 'phool gobhi', 'फूल गोभी', 'cauliflowers'], chilli: [250, 'gram', 'ग्राम', 'g of', 'hari mirch', 'हरी मिर्च', 'green chillies'],
+  tea: [1, 'packet', 'पैकेट', 'packs of', 'chai patti', 'चाय पत्ती', 'Assam tea'], biscuit: [1, 'packet', 'पैकेट', 'family packs of', 'biscuit', 'बिस्कुट', 'biscuits']
+};
+const plural = (w) => /s$/.test(w) ? w : /[^aeiou]y$/.test(w) ? w.slice(0, -1) + 'ies' : /(ch|sh|x)$/.test(w) ? w + 'es' : w + 's';
+function qp(it, q) {
+  if (!q || q <= 1) return [it.r, it.h, it.e];
+  const m = MEAS[it.id];
+  if (m) {
+    let n = m[0] * q, u = m[1], hu = m[2], eu = m[3];
+    if (u === 'gram' && n >= 1000) { n = n / 1000; u = 'kilo'; hu = 'किलो'; eu = 'kg of'; }
+    const sp = (x) => (x ? ' ' + x : '');
+    return [n + sp(u) + ' ' + m[4], n + sp(hu) + ' ' + m[5], n + sp(eu) + ' ' + m[6]];
+  }
+  const base = it.e.replace(/^(a|an) /, '').replace(/^(set|pair) of /, '$1s of ');
+  const pb = /^(sets|pairs) of /.test(base) ? base : base.includes(' for ') ? plural(base.split(' for ')[0]) + ' for ' + base.split(' for ').slice(1).join(' for ') : plural(base);
+  return [q + ' ' + it.r, q + ' ' + it.h, q + ' ' + pb];
+}
+
 /* ---------- dialogue ---------- */
 const L = {
   open(c) {
     const it = c.item, R = cap1(it.r), E = it.e, CE = cap1(it.e);
     if (c.back) { const ob = ALL[c.back.item]; return [G(c, 'Namaste bhaiya! Pehchana? ', 'Namaste bhaiya! Pehchana? ') + 'Pichhli baar ' + ob.r + ' yahin se liya tha, badhiya chal raha hai. Aaj ' + it.r + ' chahiye.', 'नमस्ते भैया! पहचाना? पिछली बार ' + ob.h + ' यहीं से लिया था, बढ़िया चल रहा है। आज ' + it.h + ' चाहिए।', 'Hello again! Remember me? I bought ' + ob.e + ' here last time and it is working well. Today I need ' + E + '.']; }
     if (c.pid === 'ref') { const who = c.refBy || 'Ramesh'; return ['Namaste! ' + who + ' ji ne bheja hai, bole aap sahi rate dete ho. ' + R + ' chahiye.', 'नमस्ते! ' + who + ' जी ने भेजा है, बोले आप सही रेट देते हो। ' + it.h + ' चाहिए।', 'Hello! ' + who + ' sent me. They said you give a fair price. I need ' + E + '.']; }
-    if (c.pid === 'chor' && !c.tell) { const q = c.qty > 1 ? c.qty + ' ' : 'Ek '; return pick('ob', [[q + it.r + ' dena.', q + it.h + ' देना।', 'Give me ' + (c.qty > 1 ? c.qty + ' × ' + it.name.toLowerCase() : E) + ', please.'], [q + it.r + ' chahiye tha.', q + it.h + ' चाहिए था।', 'I need ' + (c.qty > 1 ? c.qty + ' × ' + it.name.toLowerCase() : E) + '.']]); }
-    if (c.pid === 'bulk') { const br = c.br || [c.qty + ' ' + it.r, c.qty + ' ' + it.h, c.qty + ' × ' + it.name.toLowerCase()]; return pick('ob', [[cap1(br[0]) + ' chahiye. Kitne ka padega?', br[1] + ' चाहिए। कितने का पड़ेगा?', 'I need ' + br[2] + '. What will it cost?'], ['Bhaiya, ' + br[0] + ' lena hai. Wholesale rate batao.', 'भैया, ' + br[1] + ' लेना है। होलसेल रेट बताओ।', 'I want to buy ' + br[2] + '. Give me your wholesale rate.']]); }
+    if (c.pid === 'chor' && !c.tell) { const Q = qp(it, c.qty); return pick('ob', [[cap1(Q[0]) + ' dena.', Q[1] + ' देना।', 'Give me ' + Q[2] + ', please.'], [cap1(Q[0]) + ' chahiye tha.', Q[1] + ' चाहिए था।', 'I need ' + Q[2] + '.']]); }
+    if (c.pid === 'bulk') { const br = c.br || qp(it, c.qty); return pick('ob', [[cap1(br[0]) + ' chahiye. Kitne ka padega?', br[1] + ' चाहिए। कितने का पड़ेगा?', 'I need ' + br[2] + '. What will it cost?'], ['Bhaiya, ' + br[0] + ' lena hai. Wholesale rate batao.', 'भैया, ' + br[1] + ' लेना है। होलसेल रेट बताओ।', 'I want to buy ' + br[2] + '. Give me your wholesale rate.']]); }
     const base = pick('ob', [
       ['Bhaiya, ' + it.r + ' hai?', 'भैया, ' + it.h + ' है?', 'Excuse me, do you have ' + E + '?'],
       [R + ' dikhana zara.', it.h + ' दिखाना ज़रा।', 'Could you show me ' + E + '?'],
@@ -486,7 +512,7 @@ const L = {
       case 'udhaar': return ['Bhaiya, woh... ek ' + it.r + ' chahiye tha.', 'भैया, वो... एक ' + it.h + ' चाहिए था।', 'Um... I needed ' + E + '.'];
       case 'kid': return [G(c, 'Bete', 'Beti') + ' ko ' + it.r + ' chahiye, kab se zid kar raha hai.', (c.g === 'f' ? 'बेटी' : 'बेटे') + ' को ' + it.h + ' चाहिए, कब से ज़िद कर रहा है।', 'My child wants ' + E + ' and has been asking all week.'];
       case 'emi': return [R + ' chahiye... EMI ka scheme hai kya?', it.h + ' चाहिए... ईएमआई की स्कीम है क्या?', 'I need ' + E + '... do you have an EMI scheme?'];
-      case 'chor': return pick('och', [[c.qty + ' ' + it.r + ' chahiye. Sabse kam rate bolo, abhi le ' + G(c, 'jaunga.', 'jaungi.'), c.qty + ' ' + it.h + ' चाहिए। सबसे कम रेट बोलो, अभी ले ' + G(c, 'जाऊँगा।', 'जाऊँगी।'), 'I need ' + c.qty + ' × ' + it.name.toLowerCase() + '. Tell me your lowest rate and I\'ll take them now.'], ['Jitne ' + it.r + ' hain, ' + c.qty + ' de do. Rate theek lagana.', 'जितने ' + it.h + ' हैं, ' + c.qty + ' दे दो। रेट ठीक लगाना।', 'Give me ' + c.qty + ' × ' + it.name.toLowerCase() + '. Keep the rate low.']]);
+      case 'chor': { const Q = qp(it, c.qty); return pick('och', [[cap1(Q[0]) + ' chahiye. Sabse kam rate bolo, abhi le ' + G(c, 'jaunga.', 'jaungi.'), Q[1] + ' चाहिए। सबसे कम रेट बोलो, अभी ले ' + G(c, 'जाऊँगा।', 'जाऊँगी।'), 'I need ' + Q[2] + '. Tell me your lowest rate and I\'ll take it all now.'], [cap1(Q[0]) + ' ek saath lena hai. Rate theek lagana.', Q[1] + ' एक साथ लेना है। रेट ठीक लगाना।', 'I want ' + Q[2] + ' in one go. Keep the rate low.']]); }
       case 'spy': return [R + ' ka rate kya hai? Bas aise hi puchh ' + G(c, 'raha', 'rahi') + ' hoon.', it.h + ' का रेट क्या है? बस ऐसे ही पूछ ' + G(c, 'रहा', 'रही') + ' हूँ।', "What's your rate for " + E + "? Just asking."];
       case 'win': return [R + ' zara dekh ' + G(c, 'sakta', 'sakti') + ' hoon?', it.h + ' ज़रा देख ' + G(c, 'सकता', 'सकती') + ' हूँ?', 'Can I take a look at ' + E + '?'];
     }
@@ -557,10 +583,13 @@ const L = {
   counterN: (c, n) => pick('cn', [['Achha chalo, ' + cur(n) + ' le lo.', 'अच्छा चलो, ' + n + ' रुपये ले लो।', 'Okay then, take ' + cur(n) + '.'], ['' + cur(n) + '. Bas, isse upar nahi.', n + ' रुपये। बस, इससे ऊपर नहीं।', '' + cur(n) + '. Not a rupee more.'], ['Arre ' + cur(n) + ' kar do na.', 'अरे ' + n + ' रुपये कर दो ना।', 'Come on, just make it ' + cur(n) + '.']]),
   chorCounter: (c, n) => pick('cc', [['' + cur(n) + ' mein do. Mujhe pata hai aapko ' + cur(c.cost) + ' ka padta hai.', n + ' रुपये में दो। मुझे पता है आपको ' + c.cost + ' रुपये का पड़ता है।', 'Give them for ' + cur(n) + '. I know they cost you ' + cur(c.cost) + '.'], ['' + cur(n) + '. Thoda kamao, sab ek saath le ' + G(c, 'jaunga.', 'jaungi.'), n + ' रुपये। थोड़ा कमाओ, सब एक साथ ले ' + G(c, 'जाऊँगा।', 'जाऊँगी।'), '' + cur(n) + '. Take a small profit and I\'ll buy them all at once.'], ['Arre ' + cur(n) + ' kar do, roz aaunga.', 'अरे ' + n + ' रुपये कर दो, रोज़ आऊँगा।', 'Make it ' + cur(n) + ' and I\'ll come every day.']]),
   firm: (c) => pick('fm', [['Chalo theek hai, de do. Aap bhi pakke ho!', 'चलो ठीक है, दे दो। आप भी पक्के हो!', "Fine, give it to me. You're a tough one!"], ['Achha baba, theek hai. Pack karo.', 'अच्छा बाबा, ठीक है। पैक करो।', 'Alright, alright. Pack it.']]),
-  wrongItem: (c) => pick('wi', [['Ye nahi bhaiya, mujhe ' + c.item.r + ' chahiye.', 'ये नहीं भैया, मुझे ' + c.item.h + ' चाहिए।', 'Not this one. I need ' + c.item.e + '.'], ['Arre, ye kya dikha rahe ho? ' + cap1(c.item.r) + ' bola tha.', 'अरे, ये क्या दिखा रहे हो? ' + c.item.h + ' बोला था।', 'What are you showing me? I asked for ' + c.item.e + '.']]),
-  otherModel: (c) => c.pref === 1
-    ? pick('om', [['Isse achha wala nahi hai? Dusra dikhao.', 'इससे अच्छा वाला नहीं है? दूसरा दिखाओ।', "Don't you have a better one? Show me another."], ['Ye thoda halka lag raha hai. Achha wala dikhao.', 'ये थोड़ा हल्का लग रहा है। अच्छा वाला दिखाओ।', 'This one feels cheap. Show me a good one.']])
-    : pick('om', [['Ye toh mehenga lagega. Dusra dikhao, thoda sasta wala.', 'ये तो महंगा लगेगा। दूसरा दिखाओ, थोड़ा सस्ता वाला।', 'This looks expensive. Show me a cheaper one.'], ['Itna fancy nahi chahiye. Simple wala dikhao.', 'इतना फैंसी नहीं चाहिए। सिंपल वाला दिखाओ।', "I don't need anything this fancy. Show me a simple one."]]),
+  wrongItem: (c) => { const Q = c.br || qp(c.item, c.qty); return pick('wi', [['Ye nahi bhaiya, mujhe ' + Q[0] + ' chahiye.', 'ये नहीं भैया, मुझे ' + Q[1] + ' चाहिए।', 'Not this one. I need ' + Q[2] + '.'], ['Arre, ye kya dikha rahe ho? ' + cap1(Q[0]) + ' bola tha.', 'अरे, ये क्या दिखा रहे हो? ' + Q[1] + ' बोला था।', 'What are you showing me? I asked for ' + Q[2] + '.']]); },
+  otherModel: (c) => {
+    const lo = c.item.models[0].label.split(',')[0], hi = c.item.models[1].label.split(',')[0];
+    return c.pref === 1
+      ? pick('om', [['Ye ' + lo + ' wala nahi. ' + cap1(hi) + ' wala dikhao.', 'ये ' + lo + ' वाला नहीं। ' + hi + ' वाला दिखाओ।', 'Not the ' + lo + ' one. Show me the ' + hi + ' one.'], ['Isse achha nahi hai? ' + cap1(hi) + ' wala dikhao na.', 'इससे अच्छा नहीं है? ' + hi + ' वाला दिखाओ ना।', 'Nothing better? Show me the ' + hi + ' one, please.']])
+      : pick('om', [['Itna mehenga wala nahi chahiye. ' + cap1(lo) + ' wala dikhao.', 'इतना महंगा वाला नहीं चाहिए। ' + lo + ' वाला दिखाओ।', "I don't need the costly one. Show me the " + lo + ' one.'], [cap1(hi) + ' ki zaroorat nahi. ' + cap1(lo) + ' wala hi theek hai.', hi + ' की ज़रूरत नहीं। ' + lo + ' वाला ही ठीक है।', "I don't need " + hi + '. The ' + lo + ' one is fine.']]);
+  },
   likes: (c) => pick('lk', [['Haan, ye wala sahi hai. Kitne ka?', 'हाँ, ये वाला सही है। कितने का?', 'Yes, this is the one. How much?'], ['Hmm, theek lag raha hai. Rate bolo.', 'हम्म, ठीक लग रहा है। रेट बोलो।', 'Hmm, looks fine. Tell me the price.'], ['Achha hai. Kitna lagega?', 'अच्छा है। कितना लगेगा?', "It's nice. What does it cost?"]])
 };
 const Y = {
