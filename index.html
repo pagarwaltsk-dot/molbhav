@@ -199,6 +199,9 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .waitbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff3dc;border:2px solid #f2c86b;border-radius:14px;padding:8px 10px;margin-bottom:10px;color:#1d2b53}
 .waitbar>div{flex:1 1 150px;display:flex;flex-direction:column;line-height:1.25}.waitbar b{font-size:14px}.waitbar span{font-size:12px;color:#7a5a1a}
 .waitbar .act{flex:0 1 auto;min-height:40px;padding:4px 10px}
+.pitch{margin-top:10px;background:#fff8e6;border:2px solid #f2c86b;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;color:#1d2b53}
+.pitch label{font-size:13px}.pitch textarea{width:100%;font:inherit;font-size:16px;border:2px solid #ecd9ad;border-radius:10px;padding:8px 10px;resize:vertical;background:#fff;color:#1d2b53}
+.act.act-hi{background:#ffd54a;border-color:#e0a91c;color:#1d2b53;font-weight:700}.act.act-hi:disabled{background:var(--card);border-color:var(--line);font-weight:600}
 .goals{display:flex;gap:6px;padding:6px 10px 8px;background:var(--navy);overflow-x:auto;flex:none}
 .goal{flex:none;font-size:12px;font-weight:600;color:#c7d0e6;background:rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;white-space:nowrap}
 .goal.ok{background:#2f8f6e;color:#fff}.goal.no{background:rgba(179,38,30,.55);color:#fff;text-decoration:line-through}
@@ -465,6 +468,185 @@ function dailyQueue(date, ev, shop) {
   return shuffle(set).map((x) => makeCustomer(x.pid, x.item, x.pref, ev.mult, shop));
 }
 function practiceCustomer() { const sh = shopById(S.shop); const pid = rnd(sh.pids); return makeCustomer(pid, itemFor(pid, Math.random, sh), prefFor(pid, Math.random), S.event.mult, sh); }
+
+
+/* ---------- sales pitch: selling points, customer needs ---------- */
+// id: [name shown to player, words that count as mentioning it, hint the customer gives when asked]
+const FEAT = {
+  warranty: ['Warranty', ['warranty', 'guarantee', 'garanti', 'gaurantee', 'वारंटी', 'गारंटी'], ['Kharab ho gaya toh kya hoga?', 'खराब हो गया तो क्या होगा?', 'What if it breaks down?']],
+  durable: ['Strong, lasts years', ['strong', 'majboot', 'mazboot', 'durable', 'long lasting', 'saalon', 'years', 'tikau', 'lamba chalega', 'metal', 'मज़बूत', 'मजबूत', 'टिकाऊ', 'सालों'], ['Jaldi toot na jaaye.', 'जल्दी टूट ना जाए।', "It shouldn't break quickly."]],
+  clean: ['Easy to clean', ['easy to clean', 'saaf', 'clean', 'dhona aasan', 'wash', 'साफ'], ['Saaf karne mein jhanjhat na ho.', 'साफ करने में झंझट ना हो।', 'It should be easy to clean.']],
+  light: ['Light to carry', ['light', 'halka', 'lightweight', 'हल्का'], ['Zyada bhaari nahi chahiye.', 'ज़्यादा भारी नहीं चाहिए।', "It shouldn't be too heavy."]],
+  value: ['Value for money', ['value', 'paisa vasool', 'paisa wasool', 'sasta', 'budget', 'kam daam', 'affordable', 'economical', 'cheap', 'पैसा वसूल', 'सस्ता', 'बजट'], ['Budget thoda tight hai.', 'बजट थोड़ा टाइट है।', 'My budget is a bit tight.']],
+  look: ['Looks beautiful', ['design', 'sundar', 'beautiful', 'stylish', 'look', 'dikhne', 'shine', 'chamak', 'mirror', 'print', 'सुंदर', 'डिज़ाइन', 'डिजाइन', 'चमक'], ['Dikhne mein achha hona chahiye.', 'दिखने में अच्छा होना चाहिए।', 'It should look good.']],
+  safe: ['Safe', ['safe', 'safety', 'surakshit', 'isi', 'food grade', 'non toxic', 'auto cut', 'सुरक्षित', 'सेफ'], ['Bachche ghar mein hain, safe hona chahiye.', 'बच्चे घर में हैं, सेफ होना चाहिए।', 'There are kids at home, it must be safe.']],
+  gift: ['Good as a gift', ['gift', 'tohfa', 'packing', 'box', 'present', 'गिफ्ट', 'तोहफा', 'उपहार'], ['Kisi ko dena hai.', 'किसी को देना है।', "It's a present for someone."]],
+  big: ['Big size', ['big', 'bada', 'badi', 'large', 'capacity', 'zyada', 'space', 'litre', 'pieces', 'बड़ा', 'बड़ी', 'ज़्यादा'], ['Parivaar bada hai.', 'परिवार बड़ा है।', 'We have a big family.']],
+  fresh: ['Fresh', ['fresh', 'taaza', 'taza', 'tazaa', 'aaj hi', 'subah', 'today', 'new crop', 'ताज़ा', 'ताजा'], ['Taaza hona chahiye.', 'ताज़ा होना चाहिए।', 'I want it fresh.']],
+  taste: ['Tastes great', ['taste', 'swad', 'swaad', 'sweet', 'meetha', 'tasty', 'flavour', 'flavor', 'स्वाद', 'मीठा'], ['Swaad achha hona chahiye.', 'स्वाद अच्छा होना चाहिए।', 'It should taste good.']],
+  keeps: ['Keeps for days', ['last', 'jaldi kharab nahi', 'kai din', 'store', 'tikega', 'days', 'firm', 'टिकेगा', 'दिन'], ['Hafta bhar chalna chahiye.', 'हफ़्ता भर चलना चाहिए।', 'It should keep for a week.']],
+  pure: ['Pure, no mixing', ['pure', 'shuddh', 'shudh', 'asli', 'milawat', 'unpolished', 'sulphur', 'kachi ghani', 'desi', 'शुद्ध', 'असली', 'मिलावट'], ['Milawat wala nahi chahiye.', 'मिलावट वाला नहीं चाहिए।', "I don't want anything adulterated."]],
+  aroma: ['Lovely smell', ['aroma', 'khushboo', 'smell', 'sugandh', 'khusbu', 'fragrance', 'खुशबू', 'महक', 'सुगंध'], ['Khushboo achhi honi chahiye.', 'खुशबू अच्छी होनी चाहिए।', 'It should smell nice.']],
+  healthy: ['Healthy', ['healthy', 'health', 'sehat', 'nutrition', 'vitamin', 'fibre', 'fiber', 'protein', 'iron', 'सेहत', 'हेल्दी'], ['Ghar mein sabki sehat ka dhyan rakhna hai.', 'घर में सबकी सेहत का ध्यान रखना है।', "I care about my family's health."]],
+  spicy: ['Very hot', ['spicy', 'teekha', 'tikha', 'hot', 'jolokia', 'तीखा'], ['Tez teekha chahiye.', 'तेज़ तीखा चाहिए।', 'I want it really hot.']],
+  steel: ['Stainless, no rust', ['stainless', 'steel', 'rust', 'jung', 'स्टील', 'जंग'], ['Jung nahi lagna chahiye.', 'जंग नहीं लगना चाहिए।', "It shouldn't rust."]],
+  heavy: ['Thick, heavy gauge', ['heavy', 'gauge', 'mota', 'thick', 'मोटा', 'भारी'], ['Patla wala nahi chahiye, jaldi pichak jaata hai.', 'पतला वाला नहीं चाहिए, जल्दी पिचक जाता है।', 'Thin ones dent too fast.']],
+  induction: ['Works on induction', ['induction', 'इंडक्शन'], ['Induction pe bhi chalna chahiye.', 'इंडक्शन पे भी चलना चाहिए।', 'It should work on induction too.']],
+  lid: ['Comes with a lid', ['lid', 'dhakkan', 'cover', 'ढक्कन'], ['Dhakkan wala chahiye.', 'ढक्कन वाला चाहिए।', 'I need one with a lid.']],
+  tiers: ['More compartments', ['tier', 'compartment', 'khane', 'dabbe', 'डिब्बे', 'खाने'], ['Khana zyada le jaana hota hai.', 'खाना ज़्यादा ले जाना होता है।', 'I carry a lot of food.']],
+  comfort: ['Comfortable, soft', ['comfort', 'comfortable', 'aaram', 'soft', 'mulayam', 'stretch', 'cushion', 'आराम', 'मुलायम'], ['Aaram hona chahiye.', 'आराम होना चाहिए।', 'It should be comfortable.']],
+  cotton: ['Pure cotton, cool', ['cotton', 'sooti', 'suti', 'breathable', 'सूती', 'कॉटन'], ['Garmi mein pehenna hai.', 'गर्मी में पहनना है।', "I'll wear it in the heat."]],
+  colour: ['Colour won\'t fade', ['colour', 'color', 'rang', 'fade', 'रंग'], ['Dhulne pe rang na nikle.', 'धुलने पे रंग ना निकले।', "The colour shouldn't fade."]],
+  brand: ['Good brand', ['brand', 'branded', 'company', 'ब्रांड', 'कंपनी'], ['Achhi company ka chahiye.', 'अच्छी कंपनी का चाहिए।', 'I want a good brand.']],
+  occasion: ['For weddings and festivals', ['party', 'shaadi', 'wedding', 'function', 'festival', 'bihu', 'tyohar', 'diwali', 'puja', 'pooja', 'शादी', 'पार्टी', 'त्योहार', 'पूजा', 'बिहू'], ['Shaadi mein pehenna hai.', 'शादी में पहनना है।', "It's for a wedding."]],
+  silk: ['Rich silk work', ['silk', 'resham', 'zari', 'pat silk', 'muga', 'embroider', 'रेशम', 'ज़री'], ['Thoda bhaari kaam wala chahiye.', 'थोड़ा भारी काम वाला चाहिए।', 'I want something rich-looking.']],
+  warm: ['Keeps you warm', ['warm', 'garam', 'thand', 'winter', 'sardi', 'hood', 'गरम', 'सर्दी', 'ठंड'], ['Thand bahut padti hai.', 'ठंड बहुत पड़ती है।', 'It gets very cold here.']],
+  learn: ['Makes kids think', ['learn', 'brain', 'dimag', 'dimaag', 'educational', 'creative', 'sikh', 'सीख', 'दिमाग'], ['Bachche ka dimaag chalna chahiye.', 'बच्चे का दिमाग चलना चाहिए।', 'It should make the child think.']],
+  recharge: ['Rechargeable', ['recharge', 'rechargeable', 'charging', 'chargeable', 'चार्ज'], ['Baar baar cell nahi dalna.', 'बार बार सेल नहीं डालना।', "I don't want to keep buying batteries."]],
+  pro: ['For proper matches', ['professional', 'match', 'proper', 'size 5', 'stitched', 'kashmir', 'willow', 'tournament', 'मैच'], ['Match khelne ke liye chahiye.', 'मैच खेलने के लिए चाहिए।', "It's for proper matches."]],
+  special: ['Handmade, special', ['handmade', 'hand painted', 'hand-painted', 'kaarigar', 'karigar', 'brass', 'peetal', 'pendulum', 'antique', 'पीतल', 'कारीगर'], ['Kuch khaas chahiye, aam wala nahi.', 'कुछ खास चाहिए, आम वाला नहीं।', 'I want something special.']],
+  longsmell: ['Fragrance lasts all day', ['long lasting', 'der tak', 'din bhar', 'all day', 'parfum', 'देर तक'], ['Khushboo der tak rehni chahiye.', 'खुशबू देर तक रहनी चाहिए।', 'The fragrance should last long.']],
+  unbreak: ['Unbreakable', ['unbreakable', 'nahi tootega', 'won\'t break', 'melamine', 'टूटेगा नहीं'], ['Bachche toh tod dete hain.', 'बच्चे तो तोड़ देते हैं।', 'Kids break everything.']],
+  microwave: ['Microwave safe', ['microwave', 'oven', 'माइक्रोवेव'], ['Microwave mein garam karte hain.', 'माइक्रोवेव में गरम करते हैं।', 'We heat food in the microwave.']],
+  smart: ['Smart TV, apps and Wi-Fi', ['smart', 'wifi', 'wi-fi', 'youtube', 'netflix', 'internet', 'apps', 'android', 'स्मार्ट', 'वाईफाई', 'यूट्यूब'], ['Bachche YouTube dekhte hain.', 'बच्चे यूट्यूब देखते हैं।', 'The kids watch YouTube a lot.']],
+  picture: ['Sharp 4K picture', ['4k', 'ultra hd', 'uhd', '4 k', '4के'], ['Picture ekdum saaf honi chahiye.', 'पिक्चर एकदम साफ होनी चाहिए।', 'The picture must be sharp.']],
+  sound: ['Good sound', ['sound', 'dolby', 'speaker', 'awaaz', 'aawaz', 'आवाज़', 'आवाज', 'साउंड'], ['Awaaz badhiya chahiye.', 'आवाज़ बढ़िया चाहिए।', 'I want good sound.']],
+  energy: ['Saves electricity', ['bijli', 'electricity', 'power saving', 'energy', 'star rating', '5 star', 'bill', 'bldc', 'inverter', 'बिजली', 'स्टार'], ['Bijli ka bill bahut aata hai.', 'बिजली का बिल बहुत आता है।', 'Our electricity bill is too high.']],
+  frost: ['Frost free, no ice', ['frost free', 'double door', 'no ice', 'barf', 'बर्फ', 'डबल डोर'], ['Baar baar barf saaf karna padta hai.', 'बार बार बर्फ साफ करना पड़ता है।', "I'm tired of defrosting."]],
+  auto: ['Fully automatic', ['automatic', 'fully automatic', 'auto', 'apne aap', 'khud', 'ऑटोमैटिक', 'अपने आप'], ['Haath se kapde nikalne ka time nahi.', 'हाथ से कपड़े निकालने का टाइम नहीं।', 'I have no time to shift clothes by hand.']],
+  power: ['Powerful motor', ['watt', 'powerful', 'motor', 'taakat', '750', 'पावर', 'मोटर'], ['Masala bhi pees sake.', 'मसाला भी पीस सके।', 'It should grind spices too.']],
+  jars: ['Extra jar', ['jar', '3 jar', 'teen jar', 'जार'], ['Chutney, juice sab banana hai.', 'चटनी, जूस सब बनाना है।', 'I make chutney and juice too.']],
+  camera: ['Better camera', ['camera', 'photo', 'selfie', 'कैमरा', 'फोटो'], ['Photo achhi aani chahiye.', 'फोटो अच्छी आनी चाहिए।', 'I want good photos.']],
+  storage: ['More memory', ['storage', 'gb', 'memory', 'ram', '128', 'स्टोरेज', 'मेमोरी'], ['Phone baar baar full ho jaata hai.', 'फोन बार बार फुल हो जाता है।', 'My phone keeps getting full.']],
+  fiveg: ['Fast 5G internet', ['5g', 'fast', 'speed', 'तेज़', 'स्पीड'], ['Internet tez chahiye.', 'इंटरनेट तेज़ चाहिए।', 'I want fast internet.']],
+  battery: ['Long battery', ['battery', 'backup', 'mah', 'बैटरी'], ['Din bhar charge chalna chahiye.', 'दिन भर चार्ज चलना चाहिए।', 'The battery should last all day.']],
+  steam: ['Steam removes creases', ['steam', 'bhaap', 'wrinkle', 'crease', 'silvat', 'भाप', 'सिलवट'], ['Silvatein jaldi nikalni chahiye.', 'सिलवटें जल्दी निकलनी चाहिए।', 'Creases should come out easily.']],
+  quiet: ['Quiet, no noise', ['silent', 'quiet', 'noise', 'shor', 'शांत', 'शोर'], ['Raat ko shor na kare.', 'रात को शोर ना करे।', "It shouldn't be noisy at night."]],
+  nodry: ['Room air stays fresh', ['oxygen', 'dry', 'suffocat', 'ghutan', 'घुटन', 'सूखा'], ['Heater se kamre mein ghutan hoti hai.', 'हीटर से कमरे में घुटन होती है।', 'Heaters make the room stuffy.']]
+};
+// item: [[feature, which model has it: 'b' both, 0 basic only, 1 premium only], ...]
+const IFEAT = {
+  rice: [['aroma', 1], ['taste', 1], ['value', 0], ['pure', 'b']], atta: [['fresh', 0], ['pure', 1], ['value', 0], ['healthy', 'b']],
+  dal: [['healthy', 'b'], ['pure', 1], ['value', 0], ['taste', 'b']], sugar: [['pure', 1], ['value', 0], ['healthy', 1]],
+  ghee: [['pure', 1], ['aroma', 1], ['taste', 'b'], ['value', 0], ['healthy', 1]], oil: [['pure', 1], ['aroma', 1], ['value', 0], ['healthy', 1], ['big', 1]],
+  tea: [['aroma', 1], ['taste', 'b'], ['fresh', 1], ['value', 0]], biscuit: [['taste', 'b'], ['gift', 1], ['value', 0]],
+  thali: [['steel', 'b'], ['heavy', 1], ['look', 1], ['light', 0], ['value', 0], ['durable', 1]],
+  cooker: [['safe', 1], ['steel', 1], ['light', 0], ['value', 0], ['durable', 1], ['induction', 1], ['warranty', 'b']],
+  tiffin: [['tiers', 1], ['steel', 'b'], ['heavy', 1], ['light', 0], ['durable', 1]],
+  kadhai: [['induction', 'b'], ['healthy', 0], ['lid', 1], ['clean', 1], ['look', 1], ['durable', 'b']],
+  glass: [['look', 1], ['heavy', 1], ['steel', 'b'], ['value', 0]], balty: [['big', 1], ['lid', 1], ['steel', 'b'], ['durable', 'b'], ['value', 0]],
+  chair: [['comfort', 1], ['durable', 1], ['light', 0], ['value', 0]], stool: [['durable', 1], ['light', 0], ['value', 0]],
+  bucket: [['big', 1], ['lid', 1], ['light', 'b'], ['value', 0], ['durable', 'b']], drum: [['big', 1], ['safe', 1], ['lid', 'b'], ['durable', 'b'], ['value', 0]],
+  tomato: [['fresh', 'b'], ['keeps', 1], ['taste', 0], ['value', 0]], onion: [['keeps', 1], ['taste', 'b'], ['value', 0]],
+  potato: [['fresh', 1], ['taste', 1], ['keeps', 0], ['value', 0]], apple: [['fresh', 'b'], ['taste', 1], ['healthy', 'b'], ['value', 0]],
+  banana: [['taste', 1], ['healthy', 'b'], ['value', 0], ['fresh', 'b']], orange: [['taste', 1], ['fresh', 'b'], ['healthy', 'b'], ['value', 0]],
+  gobhi: [['fresh', 1], ['big', 1], ['value', 0], ['healthy', 'b']], chilli: [['spicy', 1], ['fresh', 'b'], ['value', 0]],
+  shirt: [['cotton', 1], ['brand', 1], ['comfort', 1], ['value', 0], ['colour', 1]], tshirt: [['brand', 1], ['colour', 1], ['comfort', 'b'], ['value', 0], ['look', 1]],
+  jeans: [['comfort', 1], ['brand', 1], ['durable', 'b'], ['value', 0]], kurta: [['cotton', 0], ['silk', 1], ['occasion', 1], ['value', 0], ['comfort', 0]],
+  saree: [['silk', 1], ['occasion', 1], ['light', 0], ['value', 0], ['look', 1], ['clean', 0]], mekhela: [['silk', 1], ['occasion', 1], ['cotton', 0], ['comfort', 0], ['value', 0], ['look', 1]],
+  jacket: [['warm', 'b'], ['light', 1], ['durable', 'b'], ['value', 0]], frock: [['cotton', 0], ['comfort', 0], ['occasion', 1], ['look', 1], ['value', 0]],
+  teddy: [['comfort', 1], ['big', 1], ['safe', 'b'], ['gift', 'b'], ['value', 0]], car: [['durable', 1], ['value', 0], ['gift', 'b']],
+  doll: [['look', 1], ['gift', 'b'], ['value', 0], ['safe', 'b']], bat: [['pro', 1], ['durable', 'b'], ['value', 0]],
+  puzzle: [['learn', 'b'], ['durable', 1], ['value', 0], ['gift', 1]], rc: [['recharge', 1], ['big', 1], ['durable', 1], ['value', 0], ['gift', 'b']],
+  blocks: [['learn', 'b'], ['big', 1], ['safe', 'b'], ['value', 0]], football: [['durable', 1], ['pro', 1], ['value', 0]],
+  frame: [['look', 1], ['gift', 'b'], ['value', 0]], clock: [['look', 1], ['special', 1], ['gift', 'b'], ['value', 0]],
+  dinner: [['unbreak', 0], ['microwave', 1], ['look', 1], ['gift', 'b'], ['big', 1], ['value', 0]], elephant: [['special', 1], ['durable', 1], ['gift', 'b'], ['value', 0], ['light', 0]],
+  perfume: [['longsmell', 1], ['gift', 1], ['value', 0], ['aroma', 'b']], watch: [['durable', 1], ['look', 1], ['gift', 'b'], ['comfort', 0], ['value', 0]],
+  vase: [['special', 1], ['look', 1], ['value', 0], ['gift', 'b']], diya: [['special', 1], ['durable', 1], ['value', 0], ['gift', 'b'], ['occasion', 'b']],
+  tv: [['smart', 1], ['picture', 1], ['sound', 'b'], ['big', 1], ['warranty', 'b'], ['value', 0]],
+  fridge: [['big', 1], ['frost', 1], ['energy', 'b'], ['warranty', 'b'], ['value', 0]],
+  wm: [['auto', 1], ['energy', 1], ['clean', 1], ['warranty', 'b'], ['value', 0]],
+  mixer: [['power', 1], ['jars', 1], ['warranty', 'b'], ['value', 0], ['durable', 'b']],
+  fan: [['energy', 1], ['quiet', 1], ['warranty', 'b'], ['value', 0]],
+  phone: [['storage', 1], ['fiveg', 1], ['camera', 1], ['battery', 'b'], ['value', 0], ['warranty', 'b']],
+  iron: [['steam', 1], ['light', 0], ['value', 0], ['warranty', 'b'], ['safe', 'b']],
+  heater: [['nodry', 1], ['safe', 1], ['quiet', 1], ['warranty', 'b'], ['value', 0]]
+};
+const hasFeat = (av, m) => av === 'b' || av === m;
+const kwRe = {};
+function mentions(text, f) {
+  const t = ' ' + text.toLowerCase().replace(/[’']/g, "'") + ' ';
+  return FEAT[f][1].some((k) => {
+    if (/[\u0900-\u097F]/.test(k)) return t.includes(k);
+    const re = kwRe[k] || (kwRe[k] = new RegExp('(^|[^a-z0-9])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es)?(?=[^a-z0-9]|$)'));
+    return re.test(t);
+  });
+}
+function giveNeeds(c, r) {
+  if (c.needs || ['chor', 'spy', 'win'].includes(c.pid)) { c.needs = c.needs || []; return; }
+  const m = c.pref == null ? 0 : c.pref;
+  const pool = (IFEAT[c.item.id] || []).filter(([f, av]) => hasFeat(av, m)).map(([f]) => f);
+  if (c.pid === 'barg' || c.pid === 'emi' || c.pid === 'udhaar') { if (pool.includes('value')) pool.unshift('value'); }
+  const sh = shuffle(pool.filter((f, i) => pool.indexOf(f) === i), r);
+  c.needs = sh.slice(0, pool.length > 2 && r() < 0.5 ? 2 : 1); c.needsTold = 0; c.pitched = []; c.pitchHits = 0; c.pitchTrue = 0; c.lied = 0; c.pitches = 0;
+}
+function askNeeds() {
+  const c = S.cust; c.askedNeeds = (c.askedNeeds || 0) + 1;
+  say('y', pick('yn', [['Isme aapko kya kya chahiye?', 'इसमें आपको क्या क्या चाहिए?', 'What do you need in it?'], ['Kaisa wala dhoondh rahe ho?', 'कैसा वाला ढूंढ रहे हो?', 'What are you looking for in it?']]));
+  later(() => {
+    const n = (c.needs || [])[c.needsTold || 0];
+    if (n) { c.needsTold = (c.needsTold || 0) + 1; say('c', FEAT[n][2], 'neutral'); }
+    else if (c.pid === 'chor') say('c', ['Kuch nahi, bas rate bolo.', 'कुछ नहीं, बस रेट बोलो।', 'Nothing. Just tell me the rate.'], 'neutral');
+    else say('c', ['Bas achha hona chahiye, aur kuch nahi.', 'बस अच्छा होना चाहिए, और कुछ नहीं।', 'Just a good one, nothing more.'], 'neutral');
+    if (annoyHurry(c)) return; S.phase = 'open'; render();
+  });
+}
+function doPitch(text) {
+  const c = S.cust; text = String(text || '').trim();
+  if (!text || !c.shownItem) return;
+  S.pitchOpen = false; S.pitchText = ''; c.pitches = (c.pitches || 0) + 1;
+  say('y', text);
+  const feats = IFEAT[c.shownItem] || [], m = c.m;
+  const said = feats.filter(([f]) => mentions(text, f));
+  const lies = said.filter(([f, av]) => !hasFeat(av, m)).map(([f]) => f);
+  const fresh = said.filter(([f, av]) => hasFeat(av, m) && !(c.pitched || []).includes(f)).map(([f]) => f);
+  const hits = c.shownItem === c.item.id ? fresh.filter((f) => (c.needs || []).includes(f)) : [];
+  if (fresh.length && !lies.length) c.explained = true;
+  c.pitched = (c.pitched || []).concat(fresh); c.pitchHits = (c.pitchHits || 0) + hits.length; c.pitchTrue = (c.pitchTrue || 0) + fresh.length;
+  later(() => {
+    if (c.pid === 'chor' || c.pid === 'spy' || c.pid === 'win') {
+      say('c', c.pid === 'chor' ? ['Quality chhodo, rate bolo.', 'क्वालिटी छोड़ो, रेट बोलो।', 'Never mind all that, just the rate.'] : ['Achha... theek hai.', 'अच्छा... ठीक है।', 'I see... okay.'], 'neutral');
+    } else if (lies.length) {
+      c.lied = (c.lied || 0) + lies.length; c.boost *= 0.94; recalc(c);
+      const lab = c.item.models[m].label.split(',')[0];
+      say('c', ['Ye toh ' + lab + ' wala hai. Isme ' + FEAT[lies[0]][0].toLowerCase() + ' kahan hai? Jhooth mat bolo.', 'ये तो ' + lab + ' वाला है। इसमें ' + FEAT[lies[0]][0].toLowerCase() + ' कहाँ है? झूठ मत बोलो।', 'This is the ' + lab + ' one. Where is the "' + FEAT[lies[0]][0].toLowerCase() + '"? Don\'t lie to me.'], 'angry');
+    } else if (hits.length) {
+      const g = Math.min(0.15 - (c.pitchBoost || 0), 0.06 * hits.length + 0.025 * (fresh.length - hits.length));
+      if (g > 0) { c.pitchBoost = (c.pitchBoost || 0) + g; c.boost *= 1 + g; recalc(c); }
+      if (c.pat) c.pat += 1;
+      say('c', pick('ph', [['Haan! Yahi toh chahiye tha.', 'हाँ! यही तो चाहिए था।', 'Yes! That is exactly what I wanted.'], ['Achha, ye toh kaam ki baat hai.', 'अच्छा, ये तो काम की बात है।', 'Now that is useful.']]), 'happy');
+    } else if (fresh.length) {
+      const g = Math.min(0.15 - (c.pitchBoost || 0), 0.025 * fresh.length);
+      if (g > 0) { c.pitchBoost = (c.pitchBoost || 0) + g; c.boost *= 1 + g; recalc(c); }
+      say('c', pick('pf', [['Achha, theek hai.', 'अच्छा, ठीक है।', 'Okay, good to know.'], ['Hmm, achhi baat hai.', 'हम्म, अच्छी बात है।', 'Hmm, that is nice.']]), 'neutral');
+    } else {
+      say('c', pick('pn', [['Hmm... aur kuch khaas?', 'हम्म... और कुछ खास?', 'Hmm... anything special about it?'], ['Ye sab toh sab bolte hain.', 'ये सब तो सब बोलते हैं।', 'Everyone says that.']]), 'confused');
+    }
+    if (annoyHurry(c)) return; S.phase = 'open'; render();
+  });
+}
+let REC = null;
+const recOK = () => { try { return !IN_CLAUDE && !!(window.SpeechRecognition || window.webkitSpeechRecognition); } catch (e) { return false; } };
+function micToggle() {
+  if (REC) { try { REC.stop(); } catch (e) {} REC = null; S.listening = false; render(); return; }
+  try {
+    const K2 = window.SpeechRecognition || window.webkitSpeechRecognition; REC = new K2();
+    REC.lang = S.lang === 'en' ? 'en-IN' : 'hi-IN'; REC.interimResults = true; REC.continuous = false;
+    hush(); S.listening = true; render();
+    REC.onresult = (e) => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; S.pitchText = t; const el = document.getElementById('pitch'); if (el) el.value = t; };
+    REC.onerror = () => { S.listening = false; REC = null; S.micErr = 'Microphone not available. Type your pitch instead.'; render(); };
+    REC.onend = () => { S.listening = false; REC = null; render(); };
+    REC.start();
+  } catch (e) { REC = null; S.listening = false; S.micErr = 'Microphone not available. Type your pitch instead.'; render(); }
+}
+function pitchBox() {
+  const c = S.cust, it = itemById(c.shownItem);
+  return '<div class="pitch"><label for="pitch"><b>Your sales pitch</b> · tell them what is good about this ' + esc(it.name.toLowerCase()) + '</label>' +
+    '<textarea id="pitch" rows="2" maxlength="240" placeholder="' + (S.lang === 'en' ? 'e.g. Pure, no mixing. Lovely smell. 1 year warranty.' : 'e.g. Ekdum shuddh hai, khushboo badhiya, 1 saal ki warranty') + '">' + esc(S.pitchText || '') + '</textarea>' +
+    (S.micErr ? '<span class="note" style="color:#b3261e">' + esc(S.micErr) + '</span>' : '') +
+    '<div class="row2">' + (recOK() ? '<button class="btn ' + (S.listening ? 'b-bad' : 'b-line') + '" style="width:auto;padding:0 16px" data-a="mic" aria-label="' + (S.listening ? 'Stop listening' : 'Speak your pitch') + '">' + (S.listening ? '■ Stop' : '🎤 Speak') + '</button>' : '') +
+    '<button class="btn b-saf" style="flex:1" data-a="pitchgo">Say it to ' + esc(c.name) + '</button><button class="btn b-line" style="width:auto;padding:0 14px" data-a="pitchx" aria-label="Close pitch">✕</button></div></div>';
+}
 
 /* ---------- quantities spoken naturally: "15 kilo aloo", not "3 5 kilo aloo" ---------- */
 const MEAS = {
@@ -888,13 +1070,14 @@ function nextCustomer(first) {
   if (fixedDay() && S.idx >= S.queue.length) { finish(); return; }
   if (S.mode === 'practice' && !S.queue[S.idx]) S.queue.push(practiceCustomer());
   S.cust = S.queue[S.idx]; S.phase = 'open'; S.pending = null; S.rack = null;
-  fitStock();
+  fitStock(); S.pitchOpen = false; S.pitchText = ''; S.micErr = '';
   const c0 = S.cust; if (!c0.repDone) { c0.repDone = true; c0.boost *= 1 + (S.rep - 60) / 500; recalc(c0); }
   S.log = first && S.event.id !== 'normal' ? [{ w: 'e', t: S.event.text }] : [];
   if (fixedDay() && S.idx === S.queue.length - 1) S.log.push({ w: 'e', t: 'Last customer before closing time: points count double!' });
   if (S.tip && c0.pid === 'chor') { c0.flag = true; S.tip = false; }
   if (S.mode === 'career' && K.up.cctv && c0.pid === 'chor') c0.flag = 'cctv';
   if (waited === c0 && wt >= 2 && !S.waitCalm) { c0.pat = Math.max(1, c0.pat - 1); S.log.push({ w: 'e', t: c0.name + ' waited a long time and is a little annoyed.' }); }
+  giveNeeds(c0, S.mode === 'daily' || S.mode === 'challenge' ? seeded('need-' + S.seedKey + S.idx) : Math.random);
   startWait();
   if (S.mode === 'career' && K.up.qr && c0.pid === 'hurry' && !c0.qrDone) { c0.qrDone = true; c0.boost *= 1.08; recalc(c0); }
   if (c0.back) S.log.push({ w: 'e', t: c0.name + ' is back! You treated ' + (c0.g === 'f' ? 'her' : 'him') + ' well last time.' });
@@ -956,7 +1139,7 @@ function noStock() {
   });
 }
 /* ---------- rush: a second customer waits while you serve ---------- */
-const WAITTICK = ['placem', 'quote', 'hold', 'accept', 'rate', 'use', 'explain', 'deliver', 'nostock', 'cash', 'udhaar'];
+const WAITTICK = ['pitchgo', 'needs', 'placem', 'quote', 'hold', 'accept', 'rate', 'use', 'explain', 'deliver', 'nostock', 'cash', 'udhaar'];
 function rushPlan() {
   if (S.mode === 'practice') return [];
   const r = seeded('rush-' + S.seedKey + S.shop), n = S.queue.length;
@@ -1243,6 +1426,10 @@ function endFinal(kind) {
 }
 function done(r) {
   const c = S.cust;
+  if (c.pitchHits) r.rows.push(['Pitch matched what they needed', 10 * c.pitchHits]);
+  if ((c.pitchTrue || 0) > (c.pitchHits || 0)) r.rows.push(['Other good features mentioned', 3 * Math.min(3, c.pitchTrue - c.pitchHits)]);
+  if (c.lied) r.rows.push(['Claimed a feature it does not have', -10 * c.lied]);
+  r.pitchHits = c.pitchHits || 0; r.needN = (c.needs || []).length;
   r.pts = r.rows.reduce((a, x) => a + x[1], 0);
   if (fixedDay() && S.idx === S.queue.length - 1) { r.rows.push(['Closing time: points doubled', r.pts]); r.pts *= 2; }
   const rd = { sale: r.read ? 4 : 1, walk: -6, refused: -4, ignored: -4, spyLow: -2, browse: 1, chorSaved: 3, nostock: -6 }[r.outcome] || 0;
@@ -1328,7 +1515,7 @@ function viewStart() {
     '<h2>How a sale works</h2><div class="steps">' +
       '<div class="stp">' + itemSVG(shop.items[0], 0, 64, 58) + '<div><b>1. Listen and show</b><span>Hear what they want and put the right item on the counter.</span></div></div>' +
       '<div class="stp">' + itemSVG(shop.items[2] || shop.items[0], 1, 64, 58) + '<div><b>2. Read them</b><span>Ask questions and watch their face. Some are bargainers, some are stock grabbers. At busy times a second customer waits, so be quick.</span></div></div>' +
-      '<div class="stp">' + itemSVG(shop.items[3] || shop.items[1], 0, 64, 58) + '<div><b>3. Set your price</b><span>Slide to a price. Too high and they walk out. Too low and you earn nothing.</span></div></div></div>' +
+      '<div class="stp">' + itemSVG(shop.items[3] || shop.items[1], 0, 64, 58) + '<div><b>3. Pitch and price</b><span>Ask what they need, pitch the right features (type or speak), then slide to a price. Too high and they walk out.</span></div></div></div>' +
     '<div class="card2"><h3>Settings</h3><div class="settings">' +
       '<div class="curp"><label for="rg">Your state</label><select id="rg"><option value="">Choose for state leaderboards</option>' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + esc(r) + '</option>').join('') + '</select></div>' +
       '<div class="curp"><label for="cur">Prices in</label><select id="cur">' + Object.keys(CURS).map((k) => '<option value="' + k + '"' + (k === CUR.code ? ' selected' : '') + '>' + esc(CURS[k][0].trim() + ' ' + CURS[k][4]) + '</option>').join('') + '</select></div>' +
@@ -1401,11 +1588,13 @@ function viewPlay() {
   const talk = '<div class="lbl">Talk to them</div><div class="acts">' +
     '<button class="act" data-a="rate"' + (c.asked ? ' disabled' : '') + '>Rate elsewhere?</button>' +
     '<button class="act" data-a="use"' + (c.askedUse ? ' disabled' : '') + '>What is it for?</button>' +
+    '<button class="act" data-a="needs"' + ((c.askedNeeds || 0) >= 2 ? ' disabled' : '') + '>What do you need in it?</button>' +
+    '<button class="act act-hi" data-a="pitch"' + (!placed || (c.pitches || 0) >= 2 ? ' disabled' : '') + '>🎤 Pitch features' + (placed && (c.pitches || 0) < 2 ? '' : '') + '</button>' +
     '<button class="act" data-a="explain"' + (c.explained || !placed ? ' disabled' : '') + '>Explain quality</button>' +
     '<button class="act" data-a="deliver"' + (c.delivered || !placed ? ' disabled' : '') + '>Free delivery</button>' +
     '<button class="act" data-a="browse">Let them browse</button>' +
     (S.chhotu > 0 && S.phase === 'open' ? '<button class="act" data-a="chhotu">🧒 Ask Chhotu</button>' : '') +
-    '<button class="act" data-a="shelf">' + (placed ? 'Show something else' : 'Take from shelf') + '</button></div>';
+    '<button class="act" data-a="shelf">' + (placed ? 'Show something else' : 'Take from shelf') + '</button></div>' + (S.pitchOpen && placed ? pitchBox() : '');
   if (S.phase === 'open' && !placed && c.oos) {
     ctrl = '<button class="btn b-bad" data-a="nostock">Sorry, it\'s finished<small>' + esc(c.item.name) + ': ' + (inStock(c.item.id) ? 'only ' + inStock(c.item.id) + ' left, they need ' + c.qty : 'sold out') + '</small></button>';
   } else if (S.phase === 'open' && !placed) {
@@ -1446,6 +1635,7 @@ function viewPlay() {
       (c.pid === 'chor' ? '<span class="note">They wanted ' + c.qty + ' at about your cost, to resell. Every piece they took is one a real customer can\'t buy.</span>' : '') +
       (c.pref != null ? '<span class="note">Wanted the ' + c.item.models[c.pref].tier + ' ' + esc(c.item.name.toLowerCase()) + ' (' + esc(c.item.models[c.pref].label) + ').</span>' : '') +
       (c.limit ? '' : '<span class="note">They were never going to buy today.</span>') +
+      ((c.needs || []).length ? '<span class="note">They cared about: <b>' + c.needs.map((f) => esc(FEAT[f][0].toLowerCase())).join(', ') + '</b>' + (c.pitchHits ? ' · your pitch hit ' + c.pitchHits + '.' : '. Ask what they need, then pitch it.') + '</span>' : '') +
       '<div class="rows">' + r.rows.map((x) => '<div><span>' + esc(x[0]) + '</span><span class="' + (x[1] >= 0 ? 'plus' : 'minus') + '">' + (x[1] >= 0 ? '+' : '−') + Math.abs(x[1]) + '</span></div>').join('') +
       (r.repD ? '<div><span>Reputation ' + (r.repD > 0 ? 'up' : 'down') + ' (now ' + S.rep + ')</span><span class="' + (r.repD > 0 ? 'plus' : 'minus') + '">' + (r.repD > 0 ? '+' : '−') + Math.abs(r.repD) + '%</span></div>' : '') +
       '<div style="font-weight:700"><span>This customer</span><span>' + (r.pts >= 0 ? '+' : '−') + Math.abs(r.pts) + '</span></div></div>' +
@@ -1535,6 +1725,7 @@ $app.addEventListener('input', (e) => {
   }
   if (e.target.id === 'rg') { S.region = e.target.value; store.set('molbhav-region', S.region); S.board = null; return; }
   if (e.target.id === 'code') { S.codeIn = e.target.value; return; }
+  if (e.target.id === 'pitch') { S.pitchText = e.target.value; return; }
   if (e.target.id === 'cur') { S.cur = e.target.value; store.set('molbhav-cur', S.cur); setCur(S.cur); render(); return; }
   if (e.target.id === 'nm') { S.name = e.target.value; store.set('molbhav-name', S.name); }
 });
@@ -1558,6 +1749,11 @@ $app.addEventListener('click', (e) => {
   else if (a === 'hold') quote(Number(v), true);
   else if (a === 'rate') askRate();
   else if (a === 'use') askUse();
+  else if (a === 'needs') askNeeds();
+  else if (a === 'pitch') { S.pitchOpen = !S.pitchOpen; S.micErr = ''; render(); const el = document.getElementById('pitch'); if (el && el.focus) el.focus(); }
+  else if (a === 'pitchx') { if (REC) micToggle(); S.pitchOpen = false; render(); }
+  else if (a === 'mic') micToggle();
+  else if (a === 'pitchgo') { if (REC) { try { REC.stop(); } catch (x) {} REC = null; S.listening = false; } const el = document.getElementById('pitch'); doPitch((el && el.value) || S.pitchText); }
   else if (a === 'explain') explain();
   else if (a === 'deliver') deliver();
   else if (a === 'browse') browse();
