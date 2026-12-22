@@ -242,23 +242,22 @@ const faq = (q, a) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) +
 /* ---------- sign in ---------- */
 function vLogin(next) {
   const o = S.otp;
-  return '<div class="pg"><h1>' + T('Sign in with your email', 'ईमेल से साइन इन') + '</h1><p class="note">' + T('We email you a sign-in code. No password needed.', 'हम ईमेल पर साइन-इन कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।') + '</p>' +
+  return '<div class="pg"><h1>' + T('Sign in with your email', 'ईमेल से साइन इन') + '</h1><p class="note">' + T('We email you a sign-in link. No password needed.', 'हम ईमेल पर साइन-इन लिंक भेजेंगे। पासवर्ड की ज़रूरत नहीं।') + '</p>' +
     '<div class="card stack">' + (o.step === 'phone'
-      ? '<div><label for="ph">' + T('Email address', 'ईमेल पता') + '</label><input id="ph" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@gmail.com" value="' + esc(o.phone) + '"></div><button class="btn b-g" data-a="sendotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Sending…', 'भेज रहे हैं…') : T('Send code', 'कोड भेजें')) + '</button>'
-      : '<p>' + T('Code sent to', 'कोड भेजा गया') + ' <b>' + esc(o.phone) + '</b>. ' + T('Check spam too.', 'स्पैम भी देखें।') + ' <button class="btn b-l" style="min-height:36px;padding:4px 10px;font-size:14px" data-a="otpback">' + T('Change email', 'ईमेल बदलें') + '</button></p><div><label for="otp">' + T('Code from the email', 'ईमेल वाला कोड') + '</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div><button class="btn b-g" data-a="verifyotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Checking…', 'जाँच रहे हैं…') : T('Sign in', 'साइन इन')) + '</button>') +
+      ? '<div><label for="ph">' + T('Email address', 'ईमेल पता') + '</label><input id="ph" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@gmail.com" value="' + esc(o.phone) + '"></div><button class="btn b-g" data-a="sendotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Sending…', 'भेज रहे हैं…') : T('Email me a sign-in link', 'साइन-इन लिंक भेजें')) + '</button>'
+      : '<p style="font-size:18px">📧 ' + T('We sent a sign-in link to', 'साइन-इन लिंक भेजा गया') + ' <b>' + esc(o.phone) + '</b>.</p><p>' + T('Open that email on this phone or computer and tap the link. You will come back here signed in. Check spam if you do not see it.', 'उसी फ़ोन/कंप्यूटर पर ईमेल खोलें और लिंक दबाएँ। आप साइन इन होकर यहीं लौट आएँगे। न दिखे तो स्पैम देखें।') + '</p><div class="row" style="justify-content:flex-start"><button class="btn b-l" data-a="otpback">' + T('Change email', 'ईमेल बदलें') + '</button><button class="btn b-l" data-a="sendotp2"' + (S.busy ? ' disabled' : '') + '>' + T('Send again', 'फिर भेजें') + '</button></div>') +
     (S.err ? '<div class="err" role="alert">' + esc(S.err) + '</div>' : '') + '</div>' +
     '<p class="note">' + T('By signing in you agree to our', 'साइन इन करके आप सहमत हैं हमारी') + ' <a href="#/terms">' + T('Terms', 'शर्तों') + '</a> ' + T('and', 'और') + ' <a href="#/privacy">' + T('Privacy policy', 'प्राइवेसी नीति') + '</a>.</p></div>';
 }
-async function sendOtp() {
-  const ph = (document.getElementById('ph').value || '').trim().toLowerCase();
+async function sendOtp(again) {
+  const ph = again ? S.otp.phone : (document.getElementById('ph').value || '').trim().toLowerCase();
   S.otp.phone = ph; S.err = '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ph)) { S.err = T('Enter a valid email address.', 'सही ईमेल पता डालें।'); return render(); }
   S.busy = true; render();
-  const { error } = await sb.auth.signInWithOtp({ email: ph, options: { shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email: ph, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
   S.busy = false;
   if (error) S.err = T('Could not send the code: ', 'कोड नहीं भेजा जा सका: ') + error.message; else S.otp.step = 'code';
   render();
-  const el = document.getElementById('otp'); if (el) el.focus();
 }
 async function verifyOtp() {
   const code = (document.getElementById('otp').value || '').replace(/\D/g, '');
@@ -505,6 +504,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'empsignin') { store.set('sp-next', '#/employer'); return; }
   e.preventDefault();
   if (a === 'sendotp') return sendOtp();
+  if (a === 'sendotp2') return sendOtp(true);
   if (a === 'verifyotp') return verifyOtp();
   if (a === 'otpback') { S.otp.step = 'phone'; S.err = ''; return render(); }
   if (a === 'savecand') return saveCand();
@@ -547,9 +547,16 @@ function alertMsg(m) { S.err = m; render(); }
   render();
   call('config').then((c) => { if (!c.error) { S.cfg = c; render(); } });
   if (!sb) return;
+  const fromLink = /access_token=|error_description=|[?&]code=/.test(location.hash + location.search);
+  const linkErr = /error_description=/.test(location.hash) ? decodeURIComponent((location.hash.match(/error_description=([^&]*)/) || [])[1] || '').replace(/\+/g, ' ') : '';
   const { data } = await sb.auth.getSession();
   S.session = data.session;
-  sb.auth.onAuthStateChange((_ev, sess) => { S.session = sess; });
+  if (fromLink) {
+    const next = store.get('sp-next') || '#/me'; store.set('sp-next', '');
+    history.replaceState(null, '', location.pathname + (S.session ? next : '#/login'));
+    if (!S.session) S.err = T('That sign-in link has expired or was already used. Please ask for a new one.', 'यह लिंक पुराना हो गया या पहले इस्तेमाल हो चुका। नया लिंक मँगाएँ।') + (linkErr ? ' (' + linkErr + ')' : '');
+  }
+  sb.auth.onAuthStateChange((_ev, sess) => { const was = !!S.session; S.session = sess; if (!was && sess) loadMe(true).then(render); });
   if (S.session) { await loadMe(true); }
   render();
 })();
