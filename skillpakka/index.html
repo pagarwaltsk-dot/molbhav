@@ -217,7 +217,7 @@ function vHome() {
     '</div>' + sampleCert() + '</div></section>' +
 
     '<section class="sec"><h2>' + T('How it works', 'कैसे काम करता है') + '</h2><div class="steps">' +
-    '<div class="step"><div class="n">1</div><h3>' + T('Sign up with your phone', 'फ़ोन नंबर से जुड़ें') + '</h3><p class="note">' + T('A few basic details: city, expected salary, languages. No CV.', 'बस थोड़ी जानकारी: शहर, अपेक्षित वेतन, भाषाएँ। CV नहीं।') + '</p></div>' +
+    '<div class="step"><div class="n">1</div><h3>' + T('Sign up in a minute', 'एक मिनट में जुड़ें') + '</h3><p class="note">' + T('A few basic details: city, expected salary, languages. No CV.', 'बस थोड़ी जानकारी: शहर, अपेक्षित वेतन, भाषाएँ। CV नहीं।') + '</p></div>' +
     '<div class="step"><div class="n">2</div><h3>' + T('Do the real work', 'असली काम करके दिखाओ') + '</h3><p class="note">' + T('Serve 10 customers at a shop counter: understand them, pitch honestly, set the price, close the sale.', 'दुकान पर 10 ग्राहकों को संभालो: समझो, ईमानदारी से बताओ, दाम तय करो, सौदा पक्का करो।') + '</p></div>' +
     '<div class="step"><div class="n">3</div><h3>' + T('Get your certificate', 'सर्टिफ़िकेट पाओ') + '</h3><p class="note">' + T('Score out of 100 in five skills, with an ID and QR code. Share it on WhatsApp. Employers looking for staff can find you.', '5 हुनर में 100 में से स्कोर, ID और QR कोड के साथ। WhatsApp पर भेजो। नौकरी देने वाले आपको ढूँढ सकते हैं।') + '</p></div></div></section>' +
 
@@ -242,19 +242,19 @@ const faq = (q, a) => '<details><summary>' + esc(q) + '</summary><p>' + esc(a) +
 /* ---------- sign in ---------- */
 function vLogin(next) {
   const o = S.otp;
-  return '<div class="pg"><h1>' + T('Sign in with your phone', 'फ़ोन नंबर से साइन इन') + '</h1><p class="note">' + T('We send a 6-digit code by SMS. No password needed.', 'हम SMS से 6 अंकों का कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।') + '</p>' +
+  return '<div class="pg"><h1>' + T('Sign in with your email', 'ईमेल से साइन इन') + '</h1><p class="note">' + T('We email you a sign-in code. No password needed.', 'हम ईमेल पर साइन-इन कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।') + '</p>' +
     '<div class="card stack">' + (o.step === 'phone'
-      ? '<div><label for="ph">' + T('Mobile number', 'मोबाइल नंबर') + '</label><div class="ph"><span>+91</span><input id="ph" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210" value="' + esc(o.phone) + '"></div></div><button class="btn b-g" data-a="sendotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Sending…', 'भेज रहे हैं…') : T('Send code', 'कोड भेजें')) + '</button>'
-      : '<p>' + T('Code sent to', 'कोड भेजा गया') + ' <b>+91 ' + esc(o.phone) + '</b>. <button class="btn b-l" style="min-height:36px;padding:4px 10px;font-size:14px" data-a="otpback">' + T('Change number', 'नंबर बदलें') + '</button></p><div><label for="otp">' + T('6-digit code', '6 अंकों का कोड') + '</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"></div><button class="btn b-g" data-a="verifyotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Checking…', 'जाँच रहे हैं…') : T('Sign in', 'साइन इन')) + '</button>') +
+      ? '<div><label for="ph">' + T('Email address', 'ईमेल पता') + '</label><input id="ph" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="you@gmail.com" value="' + esc(o.phone) + '"></div><button class="btn b-g" data-a="sendotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Sending…', 'भेज रहे हैं…') : T('Send code', 'कोड भेजें')) + '</button>'
+      : '<p>' + T('Code sent to', 'कोड भेजा गया') + ' <b>' + esc(o.phone) + '</b>. ' + T('Check spam too.', 'स्पैम भी देखें।') + ' <button class="btn b-l" style="min-height:36px;padding:4px 10px;font-size:14px" data-a="otpback">' + T('Change email', 'ईमेल बदलें') + '</button></p><div><label for="otp">' + T('Code from the email', 'ईमेल वाला कोड') + '</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456"></div><button class="btn b-g" data-a="verifyotp"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? T('Checking…', 'जाँच रहे हैं…') : T('Sign in', 'साइन इन')) + '</button>') +
     (S.err ? '<div class="err" role="alert">' + esc(S.err) + '</div>' : '') + '</div>' +
     '<p class="note">' + T('By signing in you agree to our', 'साइन इन करके आप सहमत हैं हमारी') + ' <a href="#/terms">' + T('Terms', 'शर्तों') + '</a> ' + T('and', 'और') + ' <a href="#/privacy">' + T('Privacy policy', 'प्राइवेसी नीति') + '</a>.</p></div>';
 }
 async function sendOtp() {
-  const ph = (document.getElementById('ph').value || '').replace(/\D/g, '').slice(-10);
+  const ph = (document.getElementById('ph').value || '').trim().toLowerCase();
   S.otp.phone = ph; S.err = '';
-  if (!/^[6-9]\d{9}$/.test(ph)) { S.err = T('Enter a valid 10-digit mobile number.', 'सही 10 अंकों का मोबाइल नंबर डालें।'); return render(); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ph)) { S.err = T('Enter a valid email address.', 'सही ईमेल पता डालें।'); return render(); }
   S.busy = true; render();
-  const { error } = await sb.auth.signInWithOtp({ phone: '+91' + ph });
+  const { error } = await sb.auth.signInWithOtp({ email: ph, options: { shouldCreateUser: true } });
   S.busy = false;
   if (error) S.err = T('Could not send the code: ', 'कोड नहीं भेजा जा सका: ') + error.message; else S.otp.step = 'code';
   render();
@@ -263,9 +263,9 @@ async function sendOtp() {
 async function verifyOtp() {
   const code = (document.getElementById('otp').value || '').replace(/\D/g, '');
   S.err = '';
-  if (code.length !== 6) { S.err = T('Enter the 6-digit code.', '6 अंकों का कोड डालें।'); return render(); }
+  if (code.length < 6) { S.err = T('Enter the code from the email.', 'ईमेल वाला कोड डालें।'); return render(); }
   S.busy = true; render();
-  const { data, error } = await sb.auth.verifyOtp({ phone: '+91' + S.otp.phone, token: code, type: 'sms' });
+  const { data, error } = await sb.auth.verifyOtp({ email: S.otp.phone, token: code, type: 'email' });
   S.busy = false;
   if (error || !data.session) { S.err = T('That code did not work. Check it or send a new one.', 'कोड सही नहीं है। जाँचें या नया कोड भेजें।'); return render(); }
   S.session = data.session; S.otp = { step: 'phone', phone: '' };
@@ -324,7 +324,7 @@ function vGet() {
     '<button class="btn b-s" data-a="pay"' + (S.busy || !ready ? ' disabled' : '') + '>' + (ready ? (S.busy ? T('Opening payment…', 'पेमेंट खुल रहा है…') : T('Pay ₹99 and start', '₹99 दें और शुरू करें')) : T('Payments open soon', 'पेमेंट जल्द शुरू होगा')) + '<small>UPI · ' + T('cards', 'कार्ड') + ' · ' + T('net banking', 'नेट बैंकिंग') + '</small></button>' +
     (store.get('sp-order') ? '<button class="btn b-l" data-a="recover">' + T('I already paid', 'मैंने पेमेंट कर दिया') + '</button>' : '') +
     '<a class="btn b-l" href="test.html#demo">' + T('Try the free demo first', 'पहले फ़्री डेमो खेलें') + '</a></div>' +
-    '<p class="note">' + T('Signed in as', 'साइन इन') + ' +' + esc(me.phone) + ' · <button class="btn b-l" style="min-height:32px;padding:2px 10px;font-size:13px" data-a="editprof">' + T('Edit my details', 'जानकारी बदलें') + '</button></p></div>';
+    '<p class="note">' + T('Signed in as', 'साइन इन') + ' ' + esc(contactOf(me.phone)) + ' · <button class="btn b-l" style="min-height:32px;padding:2px 10px;font-size:13px" data-a="editprof">' + T('Edit my details', 'जानकारी बदलें') + '</button></p></div>';
 }
 function loadRzp() {
   return new Promise((res, rej) => {
@@ -341,7 +341,7 @@ async function pay() {
   try { await loadRzp(); } catch (e) { S.busy = false; S.err = errText('network'); return render(); }
   const rz = new window.Razorpay({
     key: j.key_id, amount: j.amount, currency: 'INR', name: 'SkillPakka', description: T('Salesman skill test + certificate', 'सेल्समैन टेस्ट + सर्टिफ़िकेट'), order_id: j.order_id,
-    prefill: { name: j.name, contact: '+' + j.phone }, theme: { color: '#0f7a4a' },
+    prefill: String(j.phone).includes('@') ? { name: j.name, email: j.phone } : { name: j.name, contact: '+' + j.phone }, theme: { color: '#0f7a4a' },
     handler: async (r) => { S.busy = true; render(); const c = await call('confirm_payment', { order_id: r.razorpay_order_id, payment_id: r.razorpay_payment_id, signature: r.razorpay_signature }); S.busy = false; if (c.attempt_id) { store.set('sp-order', ''); location.href = 'test.html#exam=' + c.attempt_id; } else { S.err = errText(c.error); render(); } },
     modal: { ondismiss: () => { S.busy = false; render(); } }
   });
@@ -372,6 +372,7 @@ function vMe() {
     '<details><summary class="note">' + T('Delete my account', 'मेरा अकाउंट मिटाएँ') + '</summary><p class="note">' + T('This removes your profile, scores and certificates for good. Payments already made are not refunded.', 'इससे आपकी प्रोफ़ाइल, स्कोर और सर्टिफ़िकेट हमेशा के लिए हट जाएँगे।') + '</p><button class="btn b-bad" data-a="delme">' + T('Delete everything', 'सब मिटाएँ') + '</button></details></div>' +
     (me.admin ? '<a class="btn b-l" href="#/admin">Owner panel</a>' : '') + '</div>';
 }
+const contactOf = (p) => String(p || '').includes('@') ? String(p) : '+' + p;
 const loading = () => '<div class="pg"><p class="note">' + T('Loading…', 'लोड हो रहा है…') + '</p></div>';
 
 /* ---------- certificate & verify ---------- */
@@ -395,7 +396,7 @@ function vVerify() {
 
 /* ---------- employer ---------- */
 function vEmployer() {
-  if (!S.session) return '<div class="pg"><span class="tag">' + T('For employers', 'नियोक्ताओं के लिए') + '</span><h1>' + T('Find staff who have proven their skill', 'हुनर साबित कर चुके लोग ढूँढें') + '</h1><div class="card stack"><p>' + T('Sign in with your business phone number. After a quick verification of your business, you can search tested candidates and request their contact. Free during our launch.', 'अपने बिज़नेस फ़ोन से साइन इन करें। बिज़नेस की जाँच के बाद आप उम्मीदवार खोज सकते हैं। लॉन्च के दौरान फ़्री।') + '</p><a class="btn b-g" href="#/login" data-a="empsignin">' + T('Sign in as employer', 'नियोक्ता के रूप में साइन इन') + '</a></div></div>';
+  if (!S.session) return '<div class="pg"><span class="tag">' + T('For employers', 'नियोक्ताओं के लिए') + '</span><h1>' + T('Find staff who have proven their skill', 'हुनर साबित कर चुके लोग ढूँढें') + '</h1><div class="card stack"><p>' + T('Sign in with your business email. After a quick verification of your business, you can search tested candidates and request their contact. Free during our launch.', 'अपने बिज़नेस ईमेल से साइन इन करें। बिज़नेस की जाँच के बाद आप उम्मीदवार खोज सकते हैं। लॉन्च के दौरान फ़्री।') + '</p><a class="btn b-g" href="#/login" data-a="empsignin">' + T('Sign in as employer', 'नियोक्ता के रूप में साइन इन') + '</a></div></div>';
   const me = S.me; if (!me) return loading();
   const e = me.employer;
   if (!e || S.editing) return '<div class="pg"><h1>' + T('Your business', 'आपका बिज़नेस') + '</h1><div class="card stack"><p class="note">' + T('We check every business before it can see candidates, to keep job seekers safe from fake offers.', 'नौकरी ढूँढने वालों को फ़र्ज़ी ऑफ़र से बचाने के लिए हम हर बिज़नेस की जाँच करते हैं।') + '</p>' +
@@ -421,7 +422,7 @@ function resCard(r) {
     Object.keys(SKILLS).filter((k) => r.breakdown && r.breakdown[k] != null).map((k) => bar(k, r.breakdown[k])).join('') +
     '<div class="note">' + [r.expected_salary ? T('Expects', 'अपेक्षित') + ' ' + rupee(r.expected_salary) : '', r.languages, r.experience_years != null ? r.experience_years + ' ' + T('yrs experience', 'साल अनुभव') : '', r.available_from ? T('Available from', 'उपलब्ध') + ' ' + fmtDate(r.available_from) : ''].filter(Boolean).map(esc).join(' · ') + '</div>' +
     '<div class="note">' + T('Tested', 'टेस्ट') + ' ' + fmtDate(r.tested) + ' · <a href="#/c/' + esc(r.cert_id) + '">' + esc(r.cert_id) + '</a></div>' +
-    (r.phone ? '<div class="row"><b>+' + esc(r.phone) + '</b><span><a class="btn b-g" style="min-height:40px;padding:6px 14px" href="tel:+' + esc(r.phone) + '">' + T('Call', 'कॉल') + '</a> <a class="btn b-l" style="min-height:40px;padding:6px 14px" href="https://wa.me/' + esc(r.phone) + '" target="_blank" rel="noopener">WhatsApp</a></span></div>'
+    (r.phone ? '<div class="row"><b>' + esc(contactOf(r.phone)) + '</b><span>' + (String(r.phone).includes('@') ? '<a class="btn b-g" style="min-height:40px;padding:6px 14px" href="mailto:' + esc(r.phone) + '">' + T('Email', 'ईमेल') + '</a>' : '<a class="btn b-g" style="min-height:40px;padding:6px 14px" href="tel:+' + esc(r.phone) + '">' + T('Call', 'कॉल') + '</a> <a class="btn b-l" style="min-height:40px;padding:6px 14px" href="https://wa.me/' + esc(r.phone) + '" target="_blank" rel="noopener">WhatsApp</a>') + '</span></div>'
       : r.unlock === 'requested' ? '<span class="pill s" style="align-self:flex-start">' + T('Contact requested · awaiting approval', 'संपर्क माँगा · मंज़ूरी बाकी') + '</span>'
       : r.unlock === 'rejected' ? '<span class="pill r" style="align-self:flex-start">' + T('Request not approved', 'अनुरोध मंज़ूर नहीं') + '</span>'
       : '<button class="btn b-s" data-a="unlock" data-v="' + esc(r.code) + '">' + T('Request contact', 'संपर्क माँगें') + '<small>' + T('free during launch', 'लॉन्च के दौरान फ़्री') + '</small></button>') + '</div>';
@@ -445,7 +446,7 @@ function vAdmin() {
   return '<div class="pg adm" style="max-width:1100px"><div class="row"><h1>Owner panel</h1><button class="btn b-l" data-a="adminref">Refresh</button></div>' +
     '<div class="res" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + [['Candidates', A.candidates], ['Employers', A.employers.length], ['Paid (recent)', rupee(A.paid_total / 100)], ['Waiting approvals', pend.length + req.length]].map(([k, v]) => '<div class="rc"><span class="note">' + k + '</span><div class="big">' + esc(v) + '</div></div>').join('') + '</div>' +
     '<div class="card stack"><h2>Contact requests to approve</h2>' + (req.length ? req.map((u) => '<div class="row"><div><b>' + esc(u.business) + '</b> wants <b>' + esc(u.code) + '</b><div class="note">' + fmtDate(u.created_at) + '</div></div><span><button class="btn b-g" style="min-height:40px" data-a="unl_ok" data-v="' + esc(u.id) + '">Approve</button> <button class="btn b-l" style="min-height:40px" data-a="unl_no" data-v="' + esc(u.id) + '">Reject</button></span></div>').join('') : '<p class="note">None waiting.</p>') + '</div>' +
-    '<div class="card stack"><h2>Businesses</h2><div class="scroll"><table><thead><tr><th>Business</th><th>Contact</th><th>City</th><th>GSTIN</th><th>Status</th><th></th></tr></thead><tbody>' + A.employers.map((e) => '<tr><td><b>' + esc(e.business_name) + '</b></td><td>' + esc(e.contact_name) + '<br>+' + esc(e.phone) + '</td><td>' + esc(e.city) + ', ' + esc(e.state) + '</td><td>' + esc(e.gstin || '—') + '</td><td><span class="pill ' + (e.status === 'approved' ? 'g' : e.status === 'pending' ? 's' : 'r') + '">' + esc(e.status) + '</span></td><td>' + (e.status !== 'approved' ? '<button class="btn b-g" style="min-height:36px;padding:4px 10px" data-a="emp_ok" data-v="' + esc(e.user_id) + '">Approve</button> ' : '') + (e.status !== 'blocked' ? '<button class="btn b-l" style="min-height:36px;padding:4px 10px" data-a="emp_block" data-v="' + esc(e.user_id) + '">Block</button>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>' +
+    '<div class="card stack"><h2>Businesses</h2><div class="scroll"><table><thead><tr><th>Business</th><th>Contact</th><th>City</th><th>GSTIN</th><th>Status</th><th></th></tr></thead><tbody>' + A.employers.map((e) => '<tr><td><b>' + esc(e.business_name) + '</b></td><td>' + esc(e.contact_name) + '<br>' + esc(contactOf(e.phone)) + '</td><td>' + esc(e.city) + ', ' + esc(e.state) + '</td><td>' + esc(e.gstin || '—') + '</td><td><span class="pill ' + (e.status === 'approved' ? 'g' : e.status === 'pending' ? 's' : 'r') + '">' + esc(e.status) + '</span></td><td>' + (e.status !== 'approved' ? '<button class="btn b-g" style="min-height:36px;padding:4px 10px" data-a="emp_ok" data-v="' + esc(e.user_id) + '">Approve</button> ' : '') + (e.status !== 'blocked' ? '<button class="btn b-l" style="min-height:36px;padding:4px 10px" data-a="emp_block" data-v="' + esc(e.user_id) + '">Block</button>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>' +
     '<div class="card stack"><h2>Recent tests</h2><div class="scroll"><table><thead><tr><th>Status</th><th>Score</th><th>Certificate</th><th>Finished</th></tr></thead><tbody>' + A.attempts.map((t) => '<tr><td>' + esc(t.status) + '</td><td>' + (t.score == null ? '—' : t.score) + '</td><td>' + (t.cert_id ? '<a href="#/c/' + esc(t.cert_id) + '">' + esc(t.cert_id) + '</a>' : '—') + '</td><td>' + (t.finished_at ? fmtDate(t.finished_at) : '—') + '</td></tr>').join('') + '</tbody></table></div></div>' +
     '<div class="card stack"><h2>Recent payments</h2><div class="scroll"><table><thead><tr><th>Status</th><th>Amount</th><th>Order</th><th>Date</th></tr></thead><tbody>' + A.payments.map((p) => '<tr><td>' + esc(p.status) + '</td><td>' + rupee(p.amount / 100) + '</td><td>' + esc(p.order_id) + '</td><td>' + fmtDate(p.created_at) + '</td></tr>').join('') + '</tbody></table></div></div></div>';
 }
@@ -461,7 +462,7 @@ function vLegal(k) {
       'You must give true details and take the test yourself. Tests taken by someone else, or results obtained by tampering, may be cancelled without refund.',
       'Employers must be genuine businesses hiring for real jobs. Employers must not ask candidates for money, misuse contact details, or share them with anyone else. We may block any employer account that breaks these rules.',
       'We may update these terms. The latest version is always on this page.']],
-    privacy: ['Privacy policy', ['We collect your mobile number (to sign you in), the profile details you enter, your test results, and payment records from Razorpay. We do not receive or store your card or UPI details.',
+    privacy: ['Privacy policy', ['We collect your email address or mobile number (to sign you in), the profile details you enter, your test results, and payment records from Razorpay. We do not receive or store your card or UPI details.',
       'Employers can see your city, state, expected salary, languages, experience, availability and scores, without your name or number. Your name and number are shared only with a verified business whose contact request SkillPakka approves, and only if your profile is visible. You can see which businesses received your contact on your account page.',
       'Your certificate page, opened by its ID, shows your name, city and scores, so that employers you send it to can verify it.',
       'You can hide your profile at any time, and you can delete your account from your account page. Deleting removes your profile, scores and certificates.',
